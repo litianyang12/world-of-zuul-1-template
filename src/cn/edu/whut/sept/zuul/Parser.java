@@ -66,4 +66,14 @@ public class Parser
     {
         commands.showAll();
     }
+
+    /**
+     * 返回所有可用命令的列表字符串。
+     *
+     * @return 命令列表字符串
+     */
+    public String getCommandList()
+    {
+        return commands.getCommandList();
+    }
 }

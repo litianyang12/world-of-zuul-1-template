@@ -47,4 +47,18 @@ public class CommandWords
         }
         System.out.println();
     }
+
+    /**
+     * 返回所有合法命令组成的字符串，供帮助信息使用。
+     *
+     * @return 命令列表字符串，例如 "go  quit  help  "
+     */
+    public String getCommandList()
+    {
+        String commandList = "";
+        for(int i = 0; i < validCommands.length; i++) {
+            commandList += validCommands[i] + "  ";
+        }
+        return commandList;
+    }
 }
