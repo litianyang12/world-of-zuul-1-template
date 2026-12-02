@@ -146,7 +146,51 @@ office --west--> lab
 
 ## 3. 设计改进
 
-（待补充：命令分派重构、位置信息抽取等）
+在分析样例工程后，共发现三处可改进点，并已逐一实现和验证。
+
+### 3.1 抽取 printLocationInfo()，消除重复代码
+
+原 `Game.printWelcome()` 和 `Game.goRoom()` 都直接调用 `currentRoom.getLongDescription()` 输出位置信息，存在重复代码。现抽取 `printLocationInfo()` 方法统一负责输出，两个调用点都改为调用该方法。
+
+同时把 `Room.getExitString()` 由 `private` 改为 `public`，让房间自己负责生成出口描述字符串。这符合“信息专家”原则：拥有数据的类负责处理该数据，`Game` 不必关心出口字符串的内部拼接方式。
+
+### 3.2 命令列表自动生成，降低耦合
+
+原 `Game.printHelp()` 通过 `parser.showCommands()` 直接输出命令列表，命令列表变化时需要在多处同步修改。现改为三层结构：
+
+- `CommandWords.getCommandList()` 返回命令列表字符串
+- `Parser.getCommandList()` 负责转发该字符串
+- `Game.printHelp()` 只负责打印得到的字符串
+
+这样 `Game` 不再依赖命令列表的具体存储结构。新增命令时只需在 `CommandWords.validCommands` 数组中加入新词，帮助信息会自动更新，降低了类之间的耦合。
+
+### 3.3 用映射表取代 processCommand 的 if-else 链
+
+原 `processCommand()` 使用一串 `if-else` 判断命令词。每新增一个命令都必须修改该方法，违反开闭原则，且方法会不断膨胀。
+
+现引入函数式接口 `CommandAction`，并在 `createActions()` 中建立命令词到处理动作的映射：
+
+```java
+actions.put("help", command -> { printHelp(); return false; });
+actions.put("go", command -> { goRoom(command); return false; });
+actions.put("quit", this::quit);
+```
+
+`processCommand()` 只需根据命令词从 `Map` 中取出对应动作并执行。新增命令时，只需在 `CommandWords.validCommands` 注册命令词，并在 `createActions()` 中增加一条映射，无需修改 `processCommand()` 主体。
+
+### 3.4 改进效果
+
+- 位置信息输出逻辑集中到一处，消除重复代码
+- 命令列表与 `Game` 解耦，帮助信息随命令注册自动更新
+- 命令分派由条件分支改为表驱动，新增命令成本明显降低
+- 三项改进均通过重新编译和运行验证，`help`、`go`、`quit` 功能正常
+
+### 3.5 对应提交
+
+- `refactor: extract printLocationInfo`
+- `refactor: generate command list from CommandWords`
+- `refactor: replace if-else command dispatch with map`
+
 
 ## 4. 功能扩充
 
