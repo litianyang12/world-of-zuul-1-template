@@ -118,7 +118,31 @@ office --west--> lab
 
 ## 2. 代码标注
 
-（待补充：Javadoc 标注情况）
+本工程按照 Javadoc 规范对包、类、字段、构造方法和普通方法进行了注释。其中 `Game.java` 在原工程中已经提供了较完整的中文类注释和方法注释，本实训将其作为标注样例，参照它补齐了其余类的注释。
+
+### 2.1 标注范围
+
+| 文件 | 主要标注内容 |
+| --- | --- |
+| `Main.java` | 类职责说明；`main` 方法的 `@param args` |
+| `Game.java` | 原工程已提供：类职责、构造器、房间初始化、主循环、命令处理等方法的注释 |
+| `Parser.java` | 类职责、`commands` 与 `reader` 字段、构造器、`getCommand()` 的 `@return`、`showCommands()` |
+| `CommandWords.java` | 类职责、`validCommands` 字段、`isCommand()` 的 `@param` 与 `@return`、`showAll()` |
+| `Command.java` | 类职责、两个字段、构造器的 `@param`、各 getter 的 `@return`、`isUnknown()` 与 `hasSecondWord()` |
+| `Room.java` | 类职责、`description` 与 `exits` 字段、构造器 `@param`、`setExit()` 的双参数说明、`getExit()` 的 `@return` |
+
+### 2.2 标注规范
+
+- 类注释使用 `/** ... */`，放在 `package` 声明之后、类声明之前。
+- 方法注释包含功能描述，并对参数和返回值使用 `@param`、`@return` 标签。
+- 字段使用 `/** ... */` 简述含义。
+- 未知命令的语义在 `Command` 类中明确说明：`commandWord` 为 `null` 时表示未知命令。
+- 中文注释统一以 UTF-8 编码保存，编译时通过 `javac -encoding UTF-8` 保证正确读取。
+
+### 2.3 对应提交
+
+- `docs: add javadoc to Room and Parser`
+- `docs: add javadoc to Command CommandWords and Main`
 
 ## 3. 设计改进
 
