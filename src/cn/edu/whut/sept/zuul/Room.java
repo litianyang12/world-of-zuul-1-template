@@ -67,7 +67,7 @@ public class Room
      *
      * @return 例如 "Exits: east south west"
      */
-    private String getExitString()
+    public String getExitString()
     {
         String returnString = "Exits:";
         Set<String> keys = exits.keySet();

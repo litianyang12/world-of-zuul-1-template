@@ -86,8 +86,7 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
-    }
+        printLocationInfo();    }
 
     /**
      * 执行用户输入的游戏指令.
@@ -154,8 +153,16 @@ public class Game
         }
         else {
             currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
-        }
+            printLocationInfo();        }
+    }
+    /**
+     * 输出当前房间的位置信息，包括房间描述和所有出口。
+     * 抽取该方法用于消除 printWelcome 与 goRoom 中的重复代码。
+     */
+    private void printLocationInfo()
+    {
+        System.out.println("You are " + currentRoom.getShortDescription() + ".");
+        System.out.println(currentRoom.getExitString());
     }
 
     /**
