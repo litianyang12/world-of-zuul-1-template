@@ -34,7 +34,6 @@ public class Game
 
     /**
      * 命令动作接口：把一条命令映射为一段可执行行为。
-     * 使用函数式接口后，新增命令只需向 actions 映射表中加入一项。
      */
     @FunctionalInterface
     private interface CommandAction
@@ -43,31 +42,30 @@ public class Game
     }
 
     /**
-     * 创建命令词到处理动作的映射，取代 processCommand 中不断膨胀的 if-else 链。
+     * 创建命令词到处理动作的映射。
      */
     private void createActions()
     {
         actions = new HashMap<>();
         actions.put("help", command -> { printHelp(); return false; });
         actions.put("go", command -> { goRoom(command); return false; });
+        actions.put("look", command -> { look(command); return false; });
         actions.put("quit", this::quit);
     }
 
     /**
-     * 创建所有房间对象并连接其出口用以构建迷宫。
+     * 创建所有房间对象、连接出口，并放置物品。
      */
     private void createRooms()
     {
         Room outside, theater, pub, lab, office;
 
-        // create the rooms
         outside = new Room("outside the main entrance of the university");
         theater = new Room("in a lecture theater");
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
 
-        // initialise room exits
         outside.setExit("east", theater);
         outside.setExit("south", lab);
         outside.setExit("west", pub);
@@ -81,11 +79,16 @@ public class Game
 
         office.setExit("west", lab);
 
-        currentRoom = outside;  // start game outside
+        // 在部分房间中放置物品
+        outside.addItem(new Item("map", "a folded map", 0.1));
+        pub.addItem(new Item("beer", "a glass of beer", 0.5));
+        lab.addItem(new Item("cookie", "a magic cookie", 0.2));
+
+        currentRoom = outside;
     }
 
     /**
-     * 游戏主控循环，直到用户输入退出命令后结束整个程序。
+     * 游戏主控循环。
      */
     public void play()
     {
@@ -114,10 +117,9 @@ public class Game
 
     /**
      * 执行用户输入的游戏指令。
-     * 现在通过映射表分派命令，新增命令时只需在 createActions 中增加一项。
      *
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成
-     * @return 如果执行的是游戏结束指令，则返回 true，否则返回 false
+     * @param command 待处理的游戏指令
+     * @return 如果是退出指令则返回 true
      */
     private boolean processCommand(Command command)
     {
@@ -136,8 +138,7 @@ public class Game
     }
 
     /**
-     * 执行 help 指令，在终端打印游戏帮助信息。
-     * 命令列表由 Parser 从 CommandWords 自动生成。
+     * 执行 help 指令，打印帮助信息。
      */
     private void printHelp()
     {
@@ -149,7 +150,7 @@ public class Game
     }
 
     /**
-     * 执行 go 指令，向房间的指定方向出口移动。
+     * 执行 go 指令，移动到指定方向的房间。
      *
      * @param command 包含方向作为第二个词的命令
      */
@@ -173,19 +174,33 @@ public class Game
     }
 
     /**
-     * 输出当前房间的位置信息，包括房间描述和所有出口。
-     * 抽取该方法消除了 printWelcome 与 goRoom 中的重复代码。
+     * 执行 look 指令，查看当前房间的完整信息。
+     *
+     * @param command 用户输入的命令
+     */
+    private void look(Command command)
+    {
+        if(command.hasSecondWord()) {
+            System.out.println("Look what?");
+            return;
+        }
+        printLocationInfo();
+    }
+
+    /**
+     * 输出当前房间的位置信息，包括描述、出口和物品。
      */
     private void printLocationInfo()
     {
         System.out.println("You are " + currentRoom.getShortDescription() + ".");
         System.out.println(currentRoom.getExitString());
+        System.out.println(currentRoom.getItemsString());
     }
 
     /**
-     * 执行 quit 指令，用户退出游戏。如果命令中带有其他参数，则进一步提示。
+     * 执行 quit 指令。
      *
-     * @return 如果游戏需要退出则返回 true，否则返回 false
+     * @return 如果游戏需要退出则返回 true
      */
     private boolean quit(Command command)
     {

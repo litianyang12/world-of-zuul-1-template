@@ -9,9 +9,9 @@ package cn.edu.whut.sept.zuul;
  */
 public class CommandWords
 {
-    /** 合法命令数组。 */
+    /** 合法命令数组。新增命令时只需在这里加入命令词。 */
     private static final String[] validCommands = {
-            "go", "quit", "help"
+            "go", "quit", "help", "look"
     };
 
     /**
@@ -51,7 +51,7 @@ public class CommandWords
     /**
      * 返回所有合法命令组成的字符串，供帮助信息使用。
      *
-     * @return 命令列表字符串，例如 "go  quit  help  "
+     * @return 命令列表字符串，例如 "go  quit  help  look  "
      */
     public String getCommandList()
     {
