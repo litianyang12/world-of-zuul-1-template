@@ -25,6 +25,74 @@
 
 ### 1.3 UML 类图
 
+README 明确允许“结合 markdown 语法和 mermaid 插件绘制所需图形”，因此本报告用 Mermaid 类图描述软件结构。Mermaid 源码写在 Markdown 中，在 GitHub 页面打开 `REPORT.md` 时会自动渲染成图；用记事本查看时只能看到 `classDiagram` 代码，这是正常的。
+
+为了既体现“样例工程”的原始结构，又体现扩充后的最终结构，下面给出两张类图：扩充前为原始 6 个类，扩充后为加入物品、玩家、传送房间和测试类后的 10 个类。
+
+#### 1.3.1 扩充前：原始样例工程 UML 类图
+
+```mermaid
+classDiagram
+    class Main {
+        +main(String[] args)
+    }
+    class Game {
+        -Parser parser
+        -Room currentRoom
+        +Game()
+        +play()
+        -createRooms()
+        -printWelcome()
+        -processCommand(Command)
+        -printHelp()
+        -goRoom(Command)
+        -printLocationInfo()
+        -quit(Command) boolean
+    }
+    class Parser {
+        -CommandWords commands
+        -Scanner reader
+        +Parser()
+        +getCommand() Command
+        +showCommands()
+    }
+    class CommandWords {
+        -String[] validCommands
+        +CommandWords()
+        +isCommand(String) boolean
+        +showAll()
+    }
+    class Command {
+        -String commandWord
+        -String secondWord
+        +Command(String, String)
+        +getCommandWord() String
+        +getSecondWord() String
+        +isUnknown() boolean
+        +hasSecondWord() boolean
+    }
+    class Room {
+        -String description
+        -Map exits
+        +Room(String)
+        +setExit(String, Room)
+        +getShortDescription() String
+        +getLongDescription() String
+        -getExitString() String
+        +getExit(String) Room
+    }
+
+    Main --> Game : creates
+    Game --> Parser : has
+    Game --> Room : currentRoom
+    Game --> Command : processes
+    Parser --> CommandWords : has
+    Parser ..> Command : creates
+    Room --> Room : exits
+```
+
+#### 1.3.2 扩充后：最终 UML 类图
+
 ```mermaid
 classDiagram
     class Main {
@@ -87,6 +155,7 @@ classDiagram
         +setExit(String, Room)
         +getShortDescription() String
         +getLongDescription() String
+        +getExitString() String
         +getExit(String) Room
         +addItem(Item)
         +findItem(String) Item
@@ -101,6 +170,8 @@ classDiagram
         +Item(String, String, double)
         +Item(String, String, double, boolean)
         +getName() String
+        +getDescription() String
+        +getWeight() double
         +isMagic() boolean
         +toString() String
     }
@@ -110,8 +181,12 @@ classDiagram
         -ArrayList items
         -double maxWeight
         +Player(String, double)
+        +getName() String
         +getCurrentRoom() Room
         +setCurrentRoom(Room)
+        +getTotalWeight() double
+        +getMaxWeight() double
+        +setMaxWeight(double)
         +canCarry(Item) boolean
         +take(Item)
         +removeItem(String) Item
@@ -125,6 +200,7 @@ classDiagram
         +addDestination(Room)
         +getRandomDestination() Room
         +getRandomDestination(Random) Room
+        +getLongDescription() String
     }
     class ZuulTest {
         +main(String[] args)
@@ -146,6 +222,8 @@ classDiagram
     ZuulTest ..> Game : tests
     ZuulTest ..> Parser : tests
 ```
+
+UML 与代码保持同步：最初的结构分析在提交 `docs: add structure analysis and UML` 中绘制了扩充前的 6 类图；完成全部扩充后，又在提交 `docs: complete five extensions UML and report` 中更新为最终的 10 类图。之后如果继续修改代码（新增类、字段、方法或关系），需要同步修改这里的 Mermaid 源码并再次提交，GitHub 会自动重新渲染，不必手动导出图片。
 
 ### 1.4 对象关系
 
@@ -475,12 +553,13 @@ fork 模板仓库
 | 12-03 12:57 | `test: add unit tests for parser room player and game` | 单元测试 |
 | 12-03 13:24 | `docs: finalize report with features and test results` | 报告补齐功能与测试章节 |
 | 12-03 13:42 | `feat: track current room in player and sync on movement` | 完善 Player 当前房间字段 |
-| 12-03 15:2x | `docs: add branch strategy and README task mapping` | 补充分支管理与 README 任务对照 |
+| 12-03 15:30 | `add branch strategy and README task mapping` | 补充分支管理与 README 任务对照 |
 | 12-03 15:35 | `feat: add teleport room with random destination` | 扩充项 4：传送房间类 |
 | 12-03 15:36 | `feat: add magic cookie flag and player eat ability` | 扩充项 5：魔法饼干标记与玩家吃饼干 |
 | 12-03 15:37 | `feat: register eat command in CommandWords` | 扩充项 5：注册 eat 命令 |
 | 12-03 15:37 | `feat: integrate teleport room and eat command into game` | 扩充项 4、5：Game 集成传送与吃饼干 |
 | 12-03 15:38 | `test: cover teleport room and magic cookie` | 测试：传送与饼干共 20 项断言 |
+| 12-03 15:44 | `docs: complete five extensions UML and report` | 更新扩充后 UML 类图，补齐五项扩充与测试报告 |
 
 每次提交都同步推送到远程仓库 `origin/develop`，在 GitHub 的 `develop` 分支提交历史中可逐条查看。
 
@@ -509,7 +588,7 @@ master  ----●------------------------● Merge PR
 | fork 样例工程并 clone 到本地 | 已完成 | 个人仓库 `litianyang12/world-of-zuul-1-template` |
 | 本地运行样例工程、理解代码逻辑 | 已完成 | 用 `javac`/`java` 编译运行，测试 `help`、`go`、`quit` |
 | 描述代码结构及部件组成 | 已完成 | 第 1.1、1.2、1.4 节 |
-| 以 UML 图描述组成及结构（类及类之间关系） | 已完成 | 第 1.3 节 mermaid 类图 |
+| 以 UML 图描述组成及结构（类及类之间关系） | 已完成 | 第 1.3.1 / 1.3.2 节 mermaid 类图（扩充前 / 扩充后） |
 | 基于 Javadoc 规范标注包、类、方法、参数等 | 已完成 | 第 2 节，全部源码已标注 |
 | 注释后提交并同步推送到远程仓库 | 已完成 | 提交 2、3、4，推送至 `origin/develop` |
 | 参考 super-linter 了解代码规范 | 已完成 | 模板自带 `.github/workflows/linter.yml` |
@@ -525,7 +604,7 @@ README 中列出的三项输出成果——UML 图、完成标注与扩充并提
 
 本次实训从样例工程出发，完成了结构分析、代码标注、设计改进、功能扩充和单元测试的完整流程。
 
-1. **结构分析**：梳理了 6 个初始类的职责与关系，绘制了 mermaid UML 类图，说明了房间地图与命令处理流程。
+1. **结构分析**：梳理了 6 个初始类的职责与关系，分别绘制了扩充前原始样例工程与扩充后最终结构的 mermaid UML 类图，并在功能变化后同步更新，说明了房间地图与命令处理流程。
 2. **代码规范**：按 Javadoc 规范补齐全部核心类的类注释、字段注释、方法注释及 `@param`/`@return` 标签。
 3. **设计改进**：抽取 `printLocationInfo()` 消除重复代码；将出口字符串生成交给 `Room`；命令列表由 `CommandWords` 自动生成；用 `Map` 驱动的命令分派替代 `if-else` 链，降低耦合、提高可扩展性。
 4. **功能扩充**：完成 README 列出的前 5 项——房间物品与 `look`、`back` 与多级回退、传送房间、`Player` 背包与负重限制、`take`/`drop`/`items`/`eat` 命令及魔法饼干，每项都单独提交并推送。
