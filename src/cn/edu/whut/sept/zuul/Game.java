@@ -3,11 +3,6 @@
  * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
  * 你们可以通过扩展该游戏的功能使它更有趣!.
  *
- * 如果想开始执行这个游戏，用户需要创建Game类的一个实例并调用“play”方法。
- *
- * Game类的实例将创建并初始化所有其他类:它创建所有房间，并将它们连接成迷宫；它创建解析器
- * 接收用户输入，并将用户输入转换成命令后开始运行游戏。
- *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
  */
@@ -15,12 +10,14 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Stack;
 
 public class Game
 {
     private Parser parser;
     private Room currentRoom;
     private Map<String, CommandAction> actions;
+    private Stack<Room> roomHistory;
 
     /**
      * 创建游戏并初始化内部数据和解析器。
@@ -29,6 +26,7 @@ public class Game
     {
         createRooms();
         parser = new Parser();
+        roomHistory = new Stack<>();
         createActions();
     }
 
@@ -50,6 +48,7 @@ public class Game
         actions.put("help", command -> { printHelp(); return false; });
         actions.put("go", command -> { goRoom(command); return false; });
         actions.put("look", command -> { look(command); return false; });
+        actions.put("back", command -> { goBack(command); return false; });
         actions.put("quit", this::quit);
     }
 
@@ -71,15 +70,11 @@ public class Game
         outside.setExit("west", pub);
 
         theater.setExit("west", outside);
-
         pub.setExit("east", outside);
-
         lab.setExit("north", outside);
         lab.setExit("east", office);
-
         office.setExit("west", lab);
 
-        // 在部分房间中放置物品
         outside.addItem(new Item("map", "a folded map", 0.1));
         pub.addItem(new Item("beer", "a glass of beer", 0.5));
         lab.addItem(new Item("cookie", "a magic cookie", 0.2));
@@ -150,7 +145,7 @@ public class Game
     }
 
     /**
-     * 执行 go 指令，移动到指定方向的房间。
+     * 执行 go 指令，移动到指定方向的房间，并把当前房间压入历史栈。
      *
      * @param command 包含方向作为第二个词的命令
      */
@@ -168,9 +163,29 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            roomHistory.push(currentRoom);
             currentRoom = nextRoom;
             printLocationInfo();
         }
+    }
+
+    /**
+     * 执行 back 指令，返回上一个房间；重复执行可逐级回退到起点。
+     *
+     * @param command 用户输入的命令
+     */
+    private void goBack(Command command)
+    {
+        if(command.hasSecondWord()) {
+            System.out.println("Back where?");
+            return;
+        }
+        if(roomHistory.empty()) {
+            System.out.println("You can't go back to nothing!");
+            return;
+        }
+        currentRoom = roomHistory.pop();
+        printLocationInfo();
     }
 
     /**
