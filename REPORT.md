@@ -194,12 +194,124 @@ actions.put("quit", this::quit);
 
 ## 4. 功能扩充
 
-（待补充：3 项功能扩充说明）
+在样例工程基础上，共完成三项功能扩充，分别对应参考资料中的 Ex 7.22、Ex 7.26、Ex 7.34。每项功能都单独提交，保证开发过程可追溯。
+
+### 4.1 房间物品与 `look` 命令
+
+**目标**：让房间可以存放物品，玩家可以用 `look` 查看当前房间的完整信息。
+
+**实现**：
+
+- 新增 `Item` 类，字段为 `name`、`description`、`weight`，提供 getter 与 `toString()`。
+- `Room` 增加 `ArrayList<Item> items`，提供 `addItem()`、`findItem()`、`removeItem()`、`getItemsString()`；`findItem()` 忽略大小写。
+- `Room.getLongDescription()` 改为同时输出描述、出口和物品。
+- `CommandWords.validCommands` 加入 `look`，`Game.createActions()` 加入 `"look" -> look` 映射。
+- `Game.createRooms()` 在 `outside` 放 map，在 `pub` 放 beer，在 `lab` 放 cookie，在 `office` 放 desk。
+- `Game.look()` 对带参数的情况提示 `Look what?`；`printLocationInfo()` 增加物品行输出。
+
+**验证**：`help` 自动显示 `look`；`look` 显示 `Items here: a folded map (weight: 0.1)`；`go west` 进入 pub 后能看到 `a glass of beer`。
+
+**对应提交**：`feat: add room items and look command`
+
+### 4.2 `back` 命令与房间历史栈
+
+**目标**：支持返回上一个房间，并可连续回退到起点。
+
+**实现**：
+
+- `Game` 增加 `Stack<Room> roomHistory`，在构造器中初始化。
+- `goRoom()` 只在移动成功时把当前房间压栈，移动失败不记录历史。
+- 新增 `goBack()`：出栈并切换房间；带多余参数时提示 `Back where?`；栈空时提示 `You can't go back to nothing!`。
+- `CommandWords.validCommands` 加入 `back`，`createActions()` 加入 `"back" -> goBack` 映射。
+
+**验证**：`go south` → `go east` → `back` 回到 lab → `back` 回到 outside → 再次 `back` 给出“无法回退”提示。
+
+**对应提交**：`feat: add back command with room history`
+
+### 4.3 `Player` 背包与 `take` / `drop` / `items`
+
+**目标**：玩家可携带物品，受最大负重限制，并能查看背包。
+
+**实现**：
+
+- 新增 `Player` 类，字段为 `name`、`items`、`maxWeight`；提供 `canCarry()`、`take()`、`removeItem()`、`getTotalWeight()`、`getItemsString()`、`setMaxWeight()`。
+- `Game` 创建玩家 `Adventurer`，最大负重 1.0。
+- `takeItem()`：找不到物品提示 `There is no X here.`；超重提示 `It's too heavy to carry!`；成功时从房间移除并加入背包。
+- `dropItem()`：未携带该物品提示 `You don't have a X.`；成功时从背包移除并放回房间。
+- `showItems()` 同时显示玩家背包和当前房间物品。
+- `CommandWords.validCommands` 加入 `take`、`drop`、`items`，`createActions()` 增加对应映射。
+
+**验证**：`take map` 后地图从房间进入背包；`items` 显示 `Total weight: 0.1 / 1.0`；`take desk` 因 5.0 超重被拒绝；`drop map` 后地图回到房间。
+
+**对应提交**：`feat: add player inventory with weight limit`
+
+### 4.4 扩充后的命令列表
+
+| 命令 | 作用 |
+| --- | --- |
+| `go <direction>` | 向指定方向移动 |
+| `quit` | 退出游戏 |
+| `help` | 显示帮助信息 |
+| `look` | 查看当前房间描述、出口和物品 |
+| `back` | 返回上一个房间，可连续回退 |
+| `take <item>` | 拾取房间内物品 |
+| `drop <item>` | 丢弃随身物品到当前房间 |
+| `items` | 查看背包和当前房间物品 |
 
 ## 5. 单元测试
 
-（待补充：测试设计与运行结果）
+### 5.1 测试方案
+
+本工程没有引入 Maven/Gradle，因此采用**纯 Java 轻量测试类**，不依赖第三方库，便于直接编译运行。
+
+测试类：`src/cn/edu/whut/sept/zuul/ZuulTest.java`
+
+- 用 `ByteArrayInputStream` 替换 `System.in`，可注入不同输入行来测试 `Parser`。
+- 用 Java 反射读取 `Game` 的私有字段 `currentRoom`、`roomHistory`，并调用私有方法 `processCommand()`、`goBack()`。
+- 每个用例打印 `[PASS]` 或 `[FAIL]`；若有失败，程序以非零状态退出。
+- 共执行 **71 项断言**，覆盖正向与反向场景。
+
+编译与运行命令：
+
+```bash
+javac -encoding UTF-8 -d out src/cn/edu/whut/sept/zuul/*.java
+java -cp out cn.edu.whut.sept.zuul.ZuulTest
+```
+
+### 5.2 测试矩阵
+
+| 测试模块 | 用例数 | 代表性用例 |
+| --- | ---: | --- |
+| `CommandWords` | 13 | 8 个合法命令；拒绝 `walk`、空值、大写 `GO`；命令列表包含新增命令 |
+| `Command` | 8 | 正常命令字段；未知命令 `isUnknown()`；有无第二词判断 |
+| `Parser` | 8 | `go east` 正常拆分；非法命令返回未知命令；空行与单词命令处理 |
+| `Room` 出口 | 5 | 有效出口返回相邻房间；无效出口返回 `null`；出口字符串含方向 |
+| `Room` 物品 | 8 | 添加/查找/忽略大小写查找/移除；重复移除失败；空房间提示 |
+| `Item` | 4 | 名称、描述、重量、`toString()` |
+| `Player` | 14 | 负重上限；轻物品可携带、重物品拒绝；总重量；移除失败；下调上限后再判断 |
+| `Game` 分派与回退 | 11 | 未知命令、带参数 `quit`；`go east` 改房间；连续 `back`；栈空边界；`quit` 返回 true |
+| **合计** | **71** | — |
+
+### 5.3 运行结果
+
+完整输出已保存在仓库根目录 `test-output.txt`。末尾结果：
+
+```text
+==== Result: 71 passed, 0 failed ====
+```
+
+其中 `I don't know what you mean...`、`Quit what?`、`You can't go back to nothing!` 都是反向测试的预期提示。
+
+**对应提交**：`test: add unit tests for parser room player and game`
 
 ## 6. 总结
 
-（待补充）
+本次实训从样例工程出发，完成了结构分析、代码标注、设计改进、功能扩充和单元测试的完整流程。
+
+1. **结构分析**：梳理了 6 个初始类的职责与关系，绘制了 mermaid UML 类图，说明了房间地图与命令处理流程。
+2. **代码规范**：按 Javadoc 规范补齐全部核心类的类注释、字段注释、方法注释及 `@param`/`@return` 标签。
+3. **设计改进**：抽取 `printLocationInfo()` 消除重复代码；将出口字符串生成交给 `Room`；命令列表由 `CommandWords` 自动生成；用 `Map` 驱动的命令分派替代 `if-else` 链，降低耦合、提高可扩展性。
+4. **功能扩充**：实现房间物品与 `look`、`back` 历史栈、`Player` 背包与负重限制三项功能，并为每个功能单独提交。
+5. **单元测试**：编写 71 项断言，覆盖核心类与反向边界场景，全部通过，测试输出随仓库提交。
+
+通过本次实训，我加深了对面向对象职责划分、开闭原则、信息专家原则以及版本管理过程痕迹的理解。远程仓库的 `develop` 分支保留了逐步提交记录，体现了完整的开发过程。

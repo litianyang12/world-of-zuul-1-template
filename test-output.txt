@@ -1,0 +1,91 @@
+==== World of Zuul unit tests ====
+-- CommandWords --
+[PASS] accept go
+[PASS] accept quit
+[PASS] accept help
+[PASS] accept look
+[PASS] accept back
+[PASS] accept take
+[PASS] accept drop
+[PASS] accept items
+[PASS] reject unknown
+[PASS] reject null
+[PASS] reject uppercase
+[PASS] command list contains go
+[PASS] command list contains items
+-- Command --
+[PASS] getCommandWord
+[PASS] getSecondWord
+[PASS] known command not unknown
+[PASS] has second word
+[PASS] known command help
+[PASS] no second word
+[PASS] unknown command
+[PASS] unknown keeps second word
+-- Parser --
+> [PASS] parse command word
+[PASS] parse second word
+> [PASS] parse unknown command
+[PASS] unknown keeps second word
+> [PASS] empty line unknown
+[PASS] empty line has no second word
+> [PASS] parse one word command
+[PASS] one word has no second
+-- Room exits --
+[PASS] existing exit returns room
+[PASS] missing exit returns null
+[PASS] exit string has prefix
+[PASS] exit string has direction
+[PASS] short description
+-- Room items --
+[PASS] empty room item string
+[PASS] find item
+[PASS] find item ignoring case
+[PASS] find missing item
+[PASS] item string contains description
+[PASS] remove existing item
+[PASS] remove same item twice fails
+[PASS] room empty after removal
+-- Item --
+[PASS] item name
+[PASS] item description
+[PASS] item weight
+[PASS] item toString
+-- Player --
+[PASS] player name
+[PASS] max weight
+[PASS] empty weight
+[PASS] can carry light item
+[PASS] cannot carry heavy item
+[PASS] total weight after take
+[PASS] cannot exceed limit
+[PASS] inventory string
+[PASS] inventory weight string
+[PASS] remove item ignoring case
+[PASS] remove missing item fails
+[PASS] weight after remove
+[PASS] updated max weight
+[PASS] cannot carry after limit lowered
+-- Game dispatch and back --
+[PASS] start room
+I don't know what you mean...
+[PASS] unknown command returns false
+Quit what?
+[PASS] quit with argument returns false
+You are in a lecture theater.
+Exits: west
+There are no items here.
+[PASS] go command returns false
+[PASS] go east changes room
+You are outside the main entrance of the university.
+Exits: east south west
+Items here: a folded map (weight: 0.1)
+[PASS] back command returns false
+[PASS] back restores room
+You can't go back to nothing!
+[PASS] second back returns false
+[PASS] at start after second back
+[PASS] history empty
+[PASS] quit returns true
+
+==== Result: 71 passed, 0 failed ====
