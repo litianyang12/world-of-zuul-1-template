@@ -11,7 +11,7 @@ public class CommandWords
 {
     /** 合法命令数组。 */
     private static final String[] validCommands = {
-            "go", "quit", "help", "look", "back", "take", "drop", "items"
+            "go", "quit", "help", "look", "back", "take", "drop", "items", "eat"
     };
 
     /**
