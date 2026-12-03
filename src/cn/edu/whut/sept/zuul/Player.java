@@ -5,12 +5,16 @@ import java.util.ArrayList;
 /**
  * 表示游戏中的玩家。
  * 玩家有姓名、当前所在房间、随身物品列表和最大负重；拾取物品时不能超过负重上限。
+ * 吃掉魔法饼干后最大负重会增加。
  *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
  */
 public class Player
 {
+    /** 吃掉一个魔法饼干后增加的最大负重。 */
+    private static final double MAGIC_COOKIE_BONUS = 0.5;
+
     /** 玩家姓名。 */
     private String name;
 
@@ -91,7 +95,7 @@ public class Player
     }
 
     /**
-     * 设置最大负重，供后续 magic cookie 等功能扩展。
+     * 设置最大负重。
      *
      * @param maxWeight 新的最大负重
      */
@@ -135,6 +139,21 @@ public class Player
             }
         }
         return null;
+    }
+
+    /**
+     * 吃掉一个物品。只有魔法饼干会提升最大负重，普通物品不产生效果。
+     *
+     * @param item 被吃掉的物品
+     * @return 最大负重增加量；普通物品返回 0
+     */
+    public double eat(Item item)
+    {
+        if(item != null && item.isMagic()) {
+            maxWeight += MAGIC_COOKIE_BONUS;
+            return MAGIC_COOKIE_BONUS;
+        }
+        return 0.0;
     }
 
     /**
