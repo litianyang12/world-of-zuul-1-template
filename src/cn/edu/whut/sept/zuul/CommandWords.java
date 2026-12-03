@@ -2,16 +2,16 @@ package cn.edu.whut.sept.zuul;
 
 /**
  * 保存游戏中所有合法命令词。
- * 用于识别用户输入是否为有效命令，并在帮助信息中输出命令列表。
+ * 新增命令时只需在 validCommands 数组加入命令词，帮助信息会自动更新。
  *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
  */
 public class CommandWords
 {
-    /** 合法命令数组。新增命令时只需在这里加入命令词。 */
+    /** 合法命令数组。 */
     private static final String[] validCommands = {
-            "go", "quit", "help", "look", "back"
+            "go", "quit", "help", "look", "back", "take", "drop", "items"
     };
 
     /**

@@ -1,7 +1,6 @@
 /**
  * 该类是“World-of-Zuul”应用程序的主类。
  * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
- * 你们可以通过扩展该游戏的功能使它更有趣!.
  *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
@@ -18,6 +17,7 @@ public class Game
     private Room currentRoom;
     private Map<String, CommandAction> actions;
     private Stack<Room> roomHistory;
+    private Player player;
 
     /**
      * 创建游戏并初始化内部数据和解析器。
@@ -27,11 +27,12 @@ public class Game
         createRooms();
         parser = new Parser();
         roomHistory = new Stack<>();
+        player = new Player("Adventurer", 1.0);
         createActions();
     }
 
     /**
-     * 命令动作接口：把一条命令映射为一段可执行行为。
+     * 命令动作接口。
      */
     @FunctionalInterface
     private interface CommandAction
@@ -49,11 +50,14 @@ public class Game
         actions.put("go", command -> { goRoom(command); return false; });
         actions.put("look", command -> { look(command); return false; });
         actions.put("back", command -> { goBack(command); return false; });
+        actions.put("take", command -> { takeItem(command); return false; });
+        actions.put("drop", command -> { dropItem(command); return false; });
+        actions.put("items", command -> { showItems(command); return false; });
         actions.put("quit", this::quit);
     }
 
     /**
-     * 创建所有房间对象、连接出口，并放置物品。
+     * 创建房间、出口和物品。
      */
     private void createRooms()
     {
@@ -78,6 +82,7 @@ public class Game
         outside.addItem(new Item("map", "a folded map", 0.1));
         pub.addItem(new Item("beer", "a glass of beer", 0.5));
         lab.addItem(new Item("cookie", "a magic cookie", 0.2));
+        office.addItem(new Item("desk", "a heavy desk", 5.0));
 
         currentRoom = outside;
     }
@@ -98,7 +103,7 @@ public class Game
     }
 
     /**
-     * 向用户输出欢迎信息。
+     * 输出欢迎信息。
      */
     private void printWelcome()
     {
@@ -111,10 +116,10 @@ public class Game
     }
 
     /**
-     * 执行用户输入的游戏指令。
+     * 执行用户命令。
      *
-     * @param command 待处理的游戏指令
-     * @return 如果是退出指令则返回 true
+     * @param command 用户命令
+     * @return 是否退出游戏
      */
     private boolean processCommand(Command command)
     {
@@ -133,7 +138,7 @@ public class Game
     }
 
     /**
-     * 执行 help 指令，打印帮助信息。
+     * 输出帮助信息。
      */
     private void printHelp()
     {
@@ -145,9 +150,9 @@ public class Game
     }
 
     /**
-     * 执行 go 指令，移动到指定方向的房间，并把当前房间压入历史栈。
+     * 移动到指定方向的房间，并记录历史。
      *
-     * @param command 包含方向作为第二个词的命令
+     * @param command 移动命令
      */
     private void goRoom(Command command)
     {
@@ -170,9 +175,9 @@ public class Game
     }
 
     /**
-     * 执行 back 指令，返回上一个房间；重复执行可逐级回退到起点。
+     * 返回上一个房间，可连续回退。
      *
-     * @param command 用户输入的命令
+     * @param command back 命令
      */
     private void goBack(Command command)
     {
@@ -189,9 +194,9 @@ public class Game
     }
 
     /**
-     * 执行 look 指令，查看当前房间的完整信息。
+     * 查看当前房间信息。
      *
-     * @param command 用户输入的命令
+     * @param command look 命令
      */
     private void look(Command command)
     {
@@ -203,7 +208,77 @@ public class Game
     }
 
     /**
-     * 输出当前房间的位置信息，包括描述、出口和物品。
+     * 拾取房间内的物品，超过负重上限时给出提示。
+     *
+     * @param command take 命令
+     */
+    private void takeItem(Command command)
+    {
+        if(!command.hasSecondWord()) {
+            System.out.println("Take what?");
+            return;
+        }
+
+        String itemName = command.getSecondWord();
+        Item item = currentRoom.findItem(itemName);
+
+        if(item == null) {
+            System.out.println("There is no " + itemName + " here.");
+            return;
+        }
+        if(!player.canCarry(item)) {
+            System.out.println("It's too heavy to carry!");
+            return;
+        }
+
+        currentRoom.removeItem(item);
+        player.take(item);
+        System.out.println("You took the " + item.getDescription() + ".");
+        printLocationInfo();
+    }
+
+    /**
+     * 丢弃随身物品到当前房间。
+     *
+     * @param command drop 命令
+     */
+    private void dropItem(Command command)
+    {
+        if(!command.hasSecondWord()) {
+            System.out.println("Drop what?");
+            return;
+        }
+
+        String itemName = command.getSecondWord();
+        Item item = player.removeItem(itemName);
+
+        if(item == null) {
+            System.out.println("You don't have a " + itemName + ".");
+            return;
+        }
+
+        currentRoom.addItem(item);
+        System.out.println("You dropped the " + item.getDescription() + ".");
+        printLocationInfo();
+    }
+
+    /**
+     * 显示玩家随身物品和当前房间物品。
+     *
+     * @param command items 命令
+     */
+    private void showItems(Command command)
+    {
+        if(command.hasSecondWord()) {
+            System.out.println("Items what?");
+            return;
+        }
+        System.out.println(player.getItemsString());
+        System.out.println(currentRoom.getItemsString());
+    }
+
+    /**
+     * 输出当前房间信息。
      */
     private void printLocationInfo()
     {
@@ -213,9 +288,9 @@ public class Game
     }
 
     /**
-     * 执行 quit 指令。
+     * 退出游戏。
      *
-     * @return 如果游戏需要退出则返回 true
+     * @return 是否退出
      */
     private boolean quit(Command command)
     {
@@ -223,8 +298,6 @@ public class Game
             System.out.println("Quit what?");
             return false;
         }
-        else {
-            return true;
-        }
+        return true;
     }
 }
