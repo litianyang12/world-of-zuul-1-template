@@ -304,7 +304,92 @@ java -cp out cn.edu.whut.sept.zuul.ZuulTest
 
 **对应提交**：`test: add unit tests for parser room player and game`
 
-## 6. 总结
+## 6. 分支管理与开发过程
+
+### 6.1 分支策略
+
+采用简化的分支管理策略（简化 Git Flow），只使用两条长期分支：
+
+| 分支 | 角色 | 说明 |
+| --- | --- | --- |
+| `master` | 主分支 / 稳定分支 | 保留模板原始内容，作为最终交付基线；只接受来自 `develop` 的合并，不直接在其上开发 |
+| `develop` | 开发分支 | 所有分析、标注、重构、功能扩充和单元测试都在此分支完成，每个阶段小步提交并推送到远程 |
+
+工作流程：
+
+```text
+fork 模板仓库
+  → clone 到本地
+  → 从 master 创建 develop 分支
+  → 在 develop 上按阶段逐步开发，每次提交都推送到 origin/develop
+  → 开发完成后通过 Pull Request 将 develop 合并回 master
+  → master 作为最终提交版本
+```
+
+这样既保证了主分支始终可用，又完整保留了开发过程中的每一次修改记录。
+
+### 6.2 提交与推送过程
+
+所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test`）。共 15 次提交，时间从 12 月 1 日持续到 12 月 3 日：
+
+| 日期（北京时间） | 提交说明 | 对应任务 |
+| --- | --- | --- |
+| 12-01 21:51 | `docs: add structure analysis and UML` | 结构分析、UML 类图 |
+| 12-01 21:59 | `docs: add javadoc to Room and Parser` | Javadoc 标注（第一批） |
+| 12-02 13:59 | `docs: add javadoc to Command CommandWords and Main` | Javadoc 标注（第二批） |
+| 12-02 14:04 | `docs: record javadoc work in report` | 报告记录标注情况 |
+| 12-02 14:19 | `refactor: extract printLocationInfo` | 设计改进 1：抽取方法 |
+| 12-02 14:46 | `refactor: generate command list from CommandWords` | 设计改进 2：命令列表自动生成 |
+| 12-02 14:52 | `refactor: replace if-else command dispatch with map` | 设计改进 3：命令分派重构 |
+| 12-02 14:57 | `docs: record design improvements in report` | 报告记录设计改进 |
+| 12-03 10:25 | `feat: add room items and look command` | 功能扩充 1：物品与 look |
+| 12-03 10:32 | `feat: add back command with room history` | 功能扩充 2：back 历史栈 |
+| 12-03 10:48 | `feat: add player inventory with weight limit` | 功能扩充 3：Player 与负重 |
+| 12-03 12:57 | `test: add unit tests for parser room player and game` | 单元测试 |
+| 12-03 13:24 | `docs: finalize report with features and test results` | 报告补齐功能与测试章节 |
+| 12-03 13:42 | `feat: track current room in player and sync on movement` | 完善 Player 当前房间字段 |
+| 12-03 15:2x | `docs: add branch strategy and README task mapping` | 补充分支管理与 README 任务对照 |
+
+每次提交都同步推送到远程仓库 `origin/develop`，在 GitHub 的 `develop` 分支提交历史中可逐条查看。
+
+### 6.3 归并执行
+
+开发完成后，通过 GitHub 的 **Pull Request** 将 `develop` 分支合并回 `master` 分支：
+
+- **base**：`master`
+- **compare**：`develop`
+- PR 中列出 develop 分支的全部提交，经确认后执行 **Merge pull request**（采用 Create a merge commit 方式）
+
+合并后在 `master` 分支上保留一条合并提交，形成清晰的归并痕迹：
+
+```text
+master  ----●------------------------● Merge PR
+            \                       /
+             develop ●─●─●─…─●─●───●
+```
+
+这样通过分支的创建、分别开发和最终归并，完整体现了版本管理过程。
+
+## 7. README 任务对照
+
+| README 要求 | 完成情况 | 对应位置 |
+| --- | --- | --- |
+| fork 样例工程并 clone 到本地 | 已完成 | 个人仓库 `litianyang12/world-of-zuul-1-template` |
+| 本地运行样例工程、理解代码逻辑 | 已完成 | 用 `javac`/`java` 编译运行，测试 `help`、`go`、`quit` |
+| 描述代码结构及部件组成 | 已完成 | 第 1.1、1.2、1.4 节 |
+| 以 UML 图描述组成及结构（类及类之间关系） | 已完成 | 第 1.3 节 mermaid 类图 |
+| 基于 Javadoc 规范标注包、类、方法、参数等 | 已完成 | 第 2 节，全部源码已标注 |
+| 注释后提交并同步推送到远程仓库 | 已完成 | 提交 2、3、4，推送至 `origin/develop` |
+| 参考 super-linter 了解代码规范 | 已完成 | 模板自带 `.github/workflows/linter.yml` |
+| 分析设计缺陷和改进点并修正扩充 | 已完成 | 第 3 节，三项设计改进 |
+| 改进 `processCommand()` 的 if-else 分派 | 已完成 | 第 3.3 节，Map 驱动分派 |
+| 完成 3 项左右功能扩充 | 已完成 | 第 4 节，物品/look、back、Player 背包 |
+| 编写单元测试用例并执行 | 已完成 | 第 5 节，76 项断言全部通过 |
+| 根目录创建 `REPORT.md` | 已完成 | 本文件 |
+
+README 中列出的三项输出成果——UML 图、完成标注与扩充并提交的源码、根目录 `REPORT.md`——均已交付；此处的分支管理与归并记录见第 6 节。
+
+## 8. 总结
 
 本次实训从样例工程出发，完成了结构分析、代码标注、设计改进、功能扩充和单元测试的完整流程。
 
