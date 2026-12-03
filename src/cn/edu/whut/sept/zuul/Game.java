@@ -1,29 +1,57 @@
-/**
- * 该类是“World-of-Zuul”应用程序的主类。
- * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
- *
- * @author  Michael Kölling and David J. Barnes
- * @version 1.0
- */
 package cn.edu.whut.sept.zuul;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.Stack;
 
+/**
+ * 该类是“World-of-Zuul”应用程序的主类。
+ * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
+ *
+ * 如果想开始执行这个游戏，用户需要创建 Game 类的一个实例并调用“play”方法。
+ * Game 类的实例创建并初始化所有其他对象：创建房间、连接出口、创建解析器、
+ * 创建玩家，并把用户输入分派到对应命令的处理逻辑。
+ *
+ * @author  Michael Kölling and David J. Barnes
+ * @version 1.0
+ */
 public class Game
 {
+    /** 命令解析器。 */
     private Parser parser;
+
+    /** 玩家当前所在的房间。 */
     private Room currentRoom;
+
+    /** 命令词到处理动作的映射。 */
     private Map<String, CommandAction> actions;
+
+    /** 玩家走过的房间历史栈，用于 back 命令。 */
     private Stack<Room> roomHistory;
+
+    /** 玩家对象，保存姓名、当前房间和随身物品。 */
     private Player player;
 
+    /** 随机数生成器，用于传送房间与魔法饼干的随机放置。 */
+    private Random random;
+
     /**
-     * 创建游戏并初始化内部数据和解析器。
+     * 创建游戏，使用系统随机数生成器。
      */
     public Game()
     {
+        this(new Random());
+    }
+
+    /**
+     * 创建游戏，使用指定的随机数生成器，便于测试时固定随机结果。
+     *
+     * @param random 随机数生成器
+     */
+    public Game(Random random)
+    {
+        this.random = random;
         createRooms();
         parser = new Parser();
         roomHistory = new Stack<>();
@@ -33,11 +61,17 @@ public class Game
     }
 
     /**
-     * 命令动作接口。
+     * 命令动作接口：把一条命令映射为一段可执行行为。
      */
     @FunctionalInterface
     private interface CommandAction
     {
+        /**
+         * 执行一条命令。
+         *
+         * @param command 用户命令
+         * @return 是否需要退出游戏
+         */
         boolean execute(Command command);
     }
 
@@ -54,21 +88,24 @@ public class Game
         actions.put("take", command -> { takeItem(command); return false; });
         actions.put("drop", command -> { dropItem(command); return false; });
         actions.put("items", command -> { showItems(command); return false; });
+        actions.put("eat", command -> { eatCookie(command); return false; });
         actions.put("quit", this::quit);
     }
 
     /**
-     * 创建房间、出口和物品。
+     * 创建房间、出口和物品，包括传送房间与随机放置的魔法饼干。
      */
     private void createRooms()
     {
         Room outside, theater, pub, lab, office;
+        TeleportRoom teleport;
 
         outside = new Room("outside the main entrance of the university");
         theater = new Room("in a lecture theater");
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+        teleport = new TeleportRoom("in a strange teleport chamber");
 
         outside.setExit("east", theater);
         outside.setExit("south", lab);
@@ -78,18 +115,29 @@ public class Game
         pub.setExit("east", outside);
         lab.setExit("north", outside);
         lab.setExit("east", office);
+        lab.setExit("south", teleport);
         office.setExit("west", lab);
+        teleport.setExit("north", lab);
+
+        teleport.addDestination(outside);
+        teleport.addDestination(theater);
+        teleport.addDestination(pub);
+        teleport.addDestination(office);
 
         outside.addItem(new Item("map", "a folded map", 0.1));
         pub.addItem(new Item("beer", "a glass of beer", 0.5));
-        lab.addItem(new Item("cookie", "a magic cookie", 0.2));
         office.addItem(new Item("desk", "a heavy desk", 5.0));
+
+        // 在所有普通房间中随机选一个放置魔法饼干
+        Room[] rooms = { outside, theater, pub, lab, office };
+        Room cookieRoom = rooms[random.nextInt(rooms.length)];
+        cookieRoom.addItem(new Item("cookie", "a magic cookie", 0.2, true));
 
         currentRoom = outside;
     }
 
     /**
-     * 游戏主控循环。
+     * 游戏主控循环，直到用户输入退出命令后结束整个程序。
      */
     public void play()
     {
@@ -104,7 +152,7 @@ public class Game
     }
 
     /**
-     * 输出欢迎信息。
+     * 向用户输出欢迎信息。
      */
     private void printWelcome()
     {
@@ -117,7 +165,7 @@ public class Game
     }
 
     /**
-     * 执行用户命令。
+     * 执行用户命令，按命令词从映射表中取出动作并执行。
      *
      * @param command 用户命令
      * @return 是否退出游戏
@@ -139,7 +187,7 @@ public class Game
     }
 
     /**
-     * 输出帮助信息。
+     * 输出帮助信息，命令列表由 Parser 从 CommandWords 自动生成。
      */
     private void printHelp()
     {
@@ -151,9 +199,9 @@ public class Game
     }
 
     /**
-     * 移动到指定方向的房间，并记录历史。
+     * 移动到指定方向的房间，记录历史；若进入传送房间则立即随机传送。
      *
-     * @param command 移动命令
+     * @param command 包含方向作为第二个词的命令
      */
     private void goRoom(Command command)
     {
@@ -172,12 +220,23 @@ public class Game
             roomHistory.push(currentRoom);
             currentRoom = nextRoom;
             player.setCurrentRoom(currentRoom);
+
+            // 历史栈保留进入传送房间前的位置，因此 back 可回到原房间
+            if(currentRoom instanceof TeleportRoom) {
+                TeleportRoom portal = (TeleportRoom) currentRoom;
+                Room destination = portal.getRandomDestination(random);
+                if(destination != null) {
+                    System.out.println("A mysterious force teleports you away!");
+                    currentRoom = destination;
+                    player.setCurrentRoom(currentRoom);
+                }
+            }
             printLocationInfo();
         }
     }
 
     /**
-     * 返回上一个房间，可连续回退。
+     * 返回上一个房间，重复执行可逐级回退到起点。
      *
      * @param command back 命令
      */
@@ -197,7 +256,7 @@ public class Game
     }
 
     /**
-     * 查看当前房间信息。
+     * 查看当前房间的完整信息。
      *
      * @param command look 命令
      */
@@ -213,7 +272,7 @@ public class Game
     /**
      * 拾取房间内的物品，超过负重上限时给出提示。
      *
-     * @param command take 命令
+     * @param command take 命令，第二个词为物品名称
      */
     private void takeItem(Command command)
     {
@@ -243,7 +302,7 @@ public class Game
     /**
      * 丢弃随身物品到当前房间。
      *
-     * @param command drop 命令
+     * @param command drop 命令，第二个词为物品名称
      */
     private void dropItem(Command command)
     {
@@ -281,7 +340,35 @@ public class Game
     }
 
     /**
-     * 输出当前房间信息。
+     * 执行 eat 命令，吃掉背包中的魔法饼干以提升最大负重。
+     *
+     * @param command eat 命令，第二个词为物品名称
+     */
+    private void eatCookie(Command command)
+    {
+        if(!command.hasSecondWord()) {
+            System.out.println("Eat what?");
+            return;
+        }
+
+        String itemName = command.getSecondWord();
+        Item item = player.removeItem(itemName);
+        if(item == null) {
+            System.out.println("You don't have a " + itemName + ".");
+            return;
+        }
+
+        double bonus = player.eat(item);
+        if(bonus <= 0) {
+            player.take(item);
+            System.out.println("That is not a magic cookie.");
+            return;
+        }
+        System.out.println("You ate the magic cookie! Max weight is now " + player.getMaxWeight() + ".");
+    }
+
+    /**
+     * 输出当前房间信息，包括描述、出口和物品。
      */
     private void printLocationInfo()
     {
@@ -293,7 +380,8 @@ public class Game
     /**
      * 退出游戏。
      *
-     * @return 是否退出
+     * @param command quit 命令
+     * @return 如果游戏需要退出则返回 true
      */
     private boolean quit(Command command)
     {
