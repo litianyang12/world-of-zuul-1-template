@@ -535,7 +535,7 @@ fork 模板仓库
 
 ### 6.2 提交与推送过程
 
-所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test`）。共 21 次提交，时间从 12 月 1 日持续到 12 月 3 日：
+所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test`）。共 22 次提交，时间从 12 月 1 日持续到 12 月 3 日：
 
 | 日期（北京时间） | 提交说明 | 对应任务 |
 | --- | --- | --- |
@@ -560,6 +560,7 @@ fork 模板仓库
 | 12-03 15:37 | `feat: integrate teleport room and eat command into game` | 扩充项 4、5：Game 集成传送与吃饼干 |
 | 12-03 15:38 | `test: cover teleport room and magic cookie` | 测试：传送与饼干共 20 项断言 |
 | 12-03 15:44 | `docs: complete five extensions UML and report` | 更新扩充后 UML 类图，补齐五项扩充与测试报告 |
+| 12-03 16:00 | `docs: add original UML and sync final class diagram` | 补充扩充前 UML，补全最终类图遗漏方法 |
 
 每次提交都同步推送到远程仓库 `origin/develop`，在 GitHub 的 `develop` 分支提交历史中可逐条查看。
 
