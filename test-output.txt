@@ -8,11 +8,13 @@
 [PASS] accept take
 [PASS] accept drop
 [PASS] accept items
+[PASS] accept eat
 [PASS] reject unknown
 [PASS] reject null
 [PASS] reject uppercase
 [PASS] command list contains go
 [PASS] command list contains items
+[PASS] command list contains eat
 -- Command --
 [PASS] getCommandWord
 [PASS] getSecondWord
@@ -51,6 +53,9 @@
 [PASS] item description
 [PASS] item weight
 [PASS] item toString
+[PASS] ordinary item not magic
+[PASS] magic item flag
+[PASS] magic item toString
 -- Player --
 [PASS] player name
 [PASS] max weight
@@ -68,6 +73,14 @@
 [PASS] weight after remove
 [PASS] updated max weight
 [PASS] cannot carry after limit lowered
+[PASS] magic cookie gives bonus
+[PASS] max weight after cookie
+[PASS] ordinary item gives no bonus
+-- TeleportRoom --
+[PASS] empty portal has no destination
+[PASS] fixed random picks first destination
+[PASS] portal description mentions teleport
+[PASS] portal inherits exit string
 -- Game dispatch and back --
 [PASS] start room
 [PASS] player starts at room
@@ -92,5 +105,29 @@ You can't go back to nothing!
 [PASS] at start after second back
 [PASS] history empty
 [PASS] quit returns true
+-- Game teleport and cookie --
+[PASS] magic cookie placed in first room
+You took the a magic cookie.
+You are outside the main entrance of the university.
+Exits: east south west
+Items here: a folded map (weight: 0.1)
+[PASS] player picked up cookie
+You ate the magic cookie! Max weight is now 1.5.
+[PASS] eat raises max weight
+You are in a computing lab.
+Exits: east south north
+There are no items here.
+[PASS] go south reaches lab
+A mysterious force teleports you away!
+You are outside the main entrance of the university.
+Exits: east south west
+Items here: a folded map (weight: 0.1)
+[PASS] player left teleport chamber
+[PASS] teleport lands on first destination
+[PASS] player room follows teleport
+You are in a computing lab.
+Exits: east south north
+There are no items here.
+[PASS] back after teleport returns to lab
 
-==== Result: 76 passed, 0 failed ====
+==== Result: 96 passed, 0 failed ====

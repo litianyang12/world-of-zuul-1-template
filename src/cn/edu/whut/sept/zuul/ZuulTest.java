@@ -9,12 +9,25 @@ import java.nio.charset.StandardCharsets;
 /**
  * World of Zuul 的轻量单元测试类。
  * 不依赖第三方库，直接用 main 方法运行；覆盖正向与反向场景。
+ * 通过反射访问私有字段和方法，以便测试游戏内部状态变化。
+ *
+ * @author  Michael Kölling and David J. Barnes
+ * @version 1.0
  */
 public class ZuulTest
 {
+    /** 通过的断言数量。 */
     private static int passed = 0;
+
+    /** 失败的断言数量。 */
     private static int failed = 0;
 
+    /**
+     * 测试入口，依次运行所有测试用例。
+     *
+     * @param args 命令行参数，本测试类未使用
+     * @throws Exception 反射调用失败时抛出
+     */
     public static void main(String[] args) throws Exception
     {
         System.out.println("==== World of Zuul unit tests ====");
@@ -26,7 +39,9 @@ public class ZuulTest
         testRoomItems();
         testItem();
         testPlayer();
+        testTeleportRoom();
         testGameDispatchAndBack();
+        testTeleportAndCookie();
 
         System.out.println();
         System.out.println("==== Result: " + passed + " passed, " + failed + " failed ====");
@@ -48,11 +63,13 @@ public class ZuulTest
         check("accept take", words.isCommand("take"));
         check("accept drop", words.isCommand("drop"));
         check("accept items", words.isCommand("items"));
+        check("accept eat", words.isCommand("eat"));
         check("reject unknown", !words.isCommand("walk"));
         check("reject null", !words.isCommand(null));
         check("reject uppercase", !words.isCommand("GO"));
         check("command list contains go", words.getCommandList().contains("go"));
         check("command list contains items", words.getCommandList().contains("items"));
+        check("command list contains eat", words.getCommandList().contains("eat"));
     }
 
     /** 测试 Command 对象的字段与判定方法。 */
@@ -129,7 +146,7 @@ public class ZuulTest
         check("room empty after removal", room.getItemsString().contains("no items"));
     }
 
-    /** 测试 Item 的 getter 和 toString。 */
+    /** 测试 Item 的 getter、魔法标记和 toString。 */
     private static void testItem()
     {
         System.out.println("-- Item --");
@@ -138,9 +155,14 @@ public class ZuulTest
         eq("item description", "a magic cookie", cookie.getDescription());
         check("item weight", Math.abs(cookie.getWeight() - 0.2) < 1e-9);
         check("item toString", cookie.toString().contains("weight: 0.2"));
+        check("ordinary item not magic", !cookie.isMagic());
+
+        Item magicCookie = new Item("cookie", "a magic cookie", 0.2, true);
+        check("magic item flag", magicCookie.isMagic());
+        check("magic item toString", magicCookie.toString().contains("[magic]"));
     }
 
-    /** 测试玩家背包、负重上限和移除物品。 */
+    /** 测试玩家背包、负重上限、当前房间和吃饼干效果。 */
     private static void testPlayer()
     {
         System.out.println("-- Player --");
@@ -148,6 +170,7 @@ public class ZuulTest
         Item map = new Item("map", "a folded map", 0.1);
         Item beer = new Item("beer", "a glass of beer", 0.5);
         Item desk = new Item("desk", "a heavy desk", 5.0);
+        Item magicCookie = new Item("cookie", "a magic cookie", 0.2, true);
 
         eq("player name", "Tester", player.getName());
         eq("max weight", 1.0, player.getMaxWeight());
@@ -174,6 +197,30 @@ public class ZuulTest
         player.setMaxWeight(0.4);
         eq("updated max weight", 0.4, player.getMaxWeight());
         check("cannot carry after limit lowered", !player.canCarry(beer));
+
+        double bonus = player.eat(magicCookie);
+        check("magic cookie gives bonus", Math.abs(bonus - 0.5) < 1e-9);
+        check("max weight after cookie", Math.abs(player.getMaxWeight() - 0.9) < 1e-9);
+        double ordinaryBonus = player.eat(map);
+        check("ordinary item gives no bonus", Math.abs(ordinaryBonus) < 1e-9);
+    }
+
+    /** 测试传送房间的目的地管理、随机传送和继承的房间能力。 */
+    private static void testTeleportRoom()
+    {
+        System.out.println("-- TeleportRoom --");
+        TeleportRoom portal = new TeleportRoom("a teleport chamber");
+        Room a = new Room("a");
+        Room b = new Room("b");
+        check("empty portal has no destination",
+                portal.getRandomDestination(new FixedRandom()) == null);
+        portal.addDestination(a);
+        portal.addDestination(b);
+        check("fixed random picks first destination",
+                portal.getRandomDestination(new FixedRandom()) == a);
+        check("portal description mentions teleport",
+                portal.getLongDescription().contains("teleport"));
+        check("portal inherits exit string", portal.getExitString().startsWith("Exits:"));
     }
 
     /** 测试 Game 的命令分派、go/back 状态变化与 quit 边界。 */
@@ -220,7 +267,60 @@ public class ZuulTest
         check("quit returns true", quit);
     }
 
-    /** 用指定的一行输入构造 Parser 并解析，测试后恢复标准输入。 */
+    /** 测试传送触发、魔法饼干拾取与 eat 命令的完整流程。 */
+    private static void testTeleportAndCookie() throws Exception
+    {
+        System.out.println("-- Game teleport and cookie --");
+        Game game = new Game(new FixedRandom());
+        Room start = (Room) getField(game, "currentRoom");
+        Item cookie = start.findItem("cookie");
+        check("magic cookie placed in first room", cookie != null && cookie.isMagic());
+
+        Player player = (Player) getField(game, "player");
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("take", "cookie"));
+        check("player picked up cookie", player.getItemsString().contains("magic cookie"));
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("eat", "cookie"));
+        check("eat raises max weight", Math.abs(player.getMaxWeight() - 1.5) < 1e-9);
+
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("go", "south"));
+        Room lab = (Room) getField(game, "currentRoom");
+        check("go south reaches lab", lab.getShortDescription().contains("computing lab"));
+
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("go", "south"));
+        Room afterTeleport = (Room) getField(game, "currentRoom");
+        check("player left teleport chamber", !(afterTeleport instanceof TeleportRoom));
+        check("teleport lands on first destination", afterTeleport == start);
+        check("player room follows teleport", player.getCurrentRoom() == afterTeleport);
+
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("back", null));
+        check("back after teleport returns to lab", getField(game, "currentRoom") == lab);
+    }
+
+    /** 固定返回 0 的随机数生成器，使传送目的地与魔法饼干位置可预测。 */
+    private static class FixedRandom extends java.util.Random
+    {
+        /** 序列化版本号。 */
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * 总是选择第一个候选值。
+         *
+         * @param bound 候选数量
+         * @return 固定返回 0
+         */
+        @Override
+        public int nextInt(int bound)
+        {
+            return 0;
+        }
+    }
+
+    /**
+     * 用指定的一行输入构造 Parser 并解析，测试后恢复标准输入。
+     *
+     * @param line 模拟用户输入的一行文字
+     * @return 解析得到的命令
+     */
     private static Command parse(String line)
     {
         InputStream original = System.in;
@@ -233,7 +333,14 @@ public class ZuulTest
         }
     }
 
-    /** 读取对象的私有字段。 */
+    /**
+     * 读取对象的私有字段。
+     *
+     * @param target 目标对象
+     * @param name   字段名
+     * @return 字段值
+     * @throws Exception 字段不存在或不可访问时抛出
+     */
     private static Object getField(Object target, String name) throws Exception
     {
         Field field = target.getClass().getDeclaredField(name);
@@ -241,7 +348,16 @@ public class ZuulTest
         return field.get(target);
     }
 
-    /** 调用对象的私有方法。 */
+    /**
+     * 调用对象的私有方法。
+     *
+     * @param target 目标对象
+     * @param name   方法名
+     * @param types  方法参数类型数组
+     * @param args   实参列表
+     * @return 方法返回值（void 方法返回 null）
+     * @throws Exception 方法不存在或调用失败时抛出
+     */
     private static Object invoke(Object target, String name, Class<?>[] types, Object... args)
             throws Exception
     {
@@ -250,6 +366,12 @@ public class ZuulTest
         return method.invoke(target, args);
     }
 
+    /**
+     * 记录一条断言结果。
+     *
+     * @param name      断言名称
+     * @param condition 断言条件
+     */
     private static void check(String name, boolean condition)
     {
         if(condition) {
@@ -262,6 +384,13 @@ public class ZuulTest
         }
     }
 
+    /**
+     * 比较对象是否相等并记录断言结果。
+     *
+     * @param name     断言名称
+     * @param expected 期望值
+     * @param actual   实际值
+     */
     private static void eq(String name, Object expected, Object actual)
     {
         boolean ok = (expected == null) ? (actual == null) : expected.equals(actual);
@@ -271,6 +400,13 @@ public class ZuulTest
         check(name, ok);
     }
 
+    /**
+     * 比较浮点数是否近似相等并记录断言结果。
+     *
+     * @param name     断言名称
+     * @param expected 期望值
+     * @param actual   实际值
+     */
     private static void eq(String name, double expected, double actual)
     {
         check(name, Math.abs(expected - actual) < 1e-9);
