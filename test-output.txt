@@ -1,4 +1,4 @@
-==== World of Zuul unit tests ====
+﻿==== World of Zuul unit tests ====
 -- CommandWords --
 [PASS] accept go
 [PASS] accept quit
@@ -54,6 +54,8 @@
 -- Player --
 [PASS] player name
 [PASS] max weight
+[PASS] player room set/get
+[PASS] player room can be cleared
 [PASS] empty weight
 [PASS] can carry light item
 [PASS] cannot carry heavy item
@@ -68,6 +70,7 @@
 [PASS] cannot carry after limit lowered
 -- Game dispatch and back --
 [PASS] start room
+[PASS] player starts at room
 I don't know what you mean...
 [PASS] unknown command returns false
 Quit what?
@@ -77,15 +80,17 @@ Exits: west
 There are no items here.
 [PASS] go command returns false
 [PASS] go east changes room
+[PASS] player room follows go
 You are outside the main entrance of the university.
 Exits: east south west
 Items here: a folded map (weight: 0.1)
 [PASS] back command returns false
 [PASS] back restores room
+[PASS] player room follows back
 You can't go back to nothing!
 [PASS] second back returns false
 [PASS] at start after second back
 [PASS] history empty
 [PASS] quit returns true
 
-==== Result: 71 passed, 0 failed ====
+==== Result: 76 passed, 0 failed ====

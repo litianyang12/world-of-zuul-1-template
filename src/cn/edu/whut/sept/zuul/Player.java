@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 /**
  * 表示游戏中的玩家。
- * 玩家有姓名、随身物品列表和最大负重；拾取物品时不能超过负重上限。
+ * 玩家有姓名、当前所在房间、随身物品列表和最大负重；拾取物品时不能超过负重上限。
  *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
@@ -13,6 +13,9 @@ public class Player
 {
     /** 玩家姓名。 */
     private String name;
+
+    /** 玩家当前所在的房间。 */
+    private Room currentRoom;
 
     /** 玩家随身携带的物品。 */
     private ArrayList<Item> items;
@@ -41,6 +44,26 @@ public class Player
     public String getName()
     {
         return name;
+    }
+
+    /**
+     * 返回玩家当前所在的房间。
+     *
+     * @return 当前房间
+     */
+    public Room getCurrentRoom()
+    {
+        return currentRoom;
+    }
+
+    /**
+     * 设置玩家当前所在的房间。
+     *
+     * @param room 玩家进入的房间
+     */
+    public void setCurrentRoom(Room room)
+    {
+        currentRoom = room;
     }
 
     /**

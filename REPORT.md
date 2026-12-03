@@ -234,8 +234,8 @@ actions.put("quit", this::quit);
 
 **实现**：
 
-- 新增 `Player` 类，字段为 `name`、`items`、`maxWeight`；提供 `canCarry()`、`take()`、`removeItem()`、`getTotalWeight()`、`getItemsString()`、`setMaxWeight()`。
-- `Game` 创建玩家 `Adventurer`，最大负重 1.0。
+- 新增 `Player` 类，字段为 `name`、`currentRoom`、`items`、`maxWeight`；提供 `getCurrentRoom()`/`setCurrentRoom()`、`canCarry()`、`take()`、`removeItem()`、`getTotalWeight()`、`getItemsString()`、`setMaxWeight()`。玩家对象保存姓名与当前所在房间，符合 README 对 Player 类的要求。
+- `Game` 创建玩家 `Adventurer`，最大负重 1.0，并在构造、移动和回退时同步更新 `player.currentRoom`。
 - `takeItem()`：找不到物品提示 `There is no X here.`；超重提示 `It's too heavy to carry!`；成功时从房间移除并加入背包。
 - `dropItem()`：未携带该物品提示 `You don't have a X.`；成功时从背包移除并放回房间。
 - `showItems()` 同时显示玩家背包和当前房间物品。
@@ -269,7 +269,7 @@ actions.put("quit", this::quit);
 - 用 `ByteArrayInputStream` 替换 `System.in`，可注入不同输入行来测试 `Parser`。
 - 用 Java 反射读取 `Game` 的私有字段 `currentRoom`、`roomHistory`，并调用私有方法 `processCommand()`、`goBack()`。
 - 每个用例打印 `[PASS]` 或 `[FAIL]`；若有失败，程序以非零状态退出。
-- 共执行 **71 项断言**，覆盖正向与反向场景。
+- 共执行 **76 项断言**，覆盖正向与反向场景。
 
 编译与运行命令：
 
@@ -288,16 +288,16 @@ java -cp out cn.edu.whut.sept.zuul.ZuulTest
 | `Room` 出口 | 5 | 有效出口返回相邻房间；无效出口返回 `null`；出口字符串含方向 |
 | `Room` 物品 | 8 | 添加/查找/忽略大小写查找/移除；重复移除失败；空房间提示 |
 | `Item` | 4 | 名称、描述、重量、`toString()` |
-| `Player` | 14 | 负重上限；轻物品可携带、重物品拒绝；总重量；移除失败；下调上限后再判断 |
-| `Game` 分派与回退 | 11 | 未知命令、带参数 `quit`；`go east` 改房间；连续 `back`；栈空边界；`quit` 返回 true |
-| **合计** | **71** | — |
+| `Player` | 16 | 当前房间存取与清空；负重上限；轻物品可携带、重物品拒绝；总重量；移除失败；下调上限后再判断 |
+| `Game` 分派与回退 | 13 | 未知命令、带参数 `quit`；`go east` 改房间；玩家房间随移动/回退同步；连续 `back`；栈空边界；`quit` 返回 true |
+| **合计** | **76** | — |
 
 ### 5.3 运行结果
 
 完整输出已保存在仓库根目录 `test-output.txt`。末尾结果：
 
 ```text
-==== Result: 71 passed, 0 failed ====
+==== Result: 76 passed, 0 failed ====
 ```
 
 其中 `I don't know what you mean...`、`Quit what?`、`You can't go back to nothing!` 都是反向测试的预期提示。
@@ -312,6 +312,6 @@ java -cp out cn.edu.whut.sept.zuul.ZuulTest
 2. **代码规范**：按 Javadoc 规范补齐全部核心类的类注释、字段注释、方法注释及 `@param`/`@return` 标签。
 3. **设计改进**：抽取 `printLocationInfo()` 消除重复代码；将出口字符串生成交给 `Room`；命令列表由 `CommandWords` 自动生成；用 `Map` 驱动的命令分派替代 `if-else` 链，降低耦合、提高可扩展性。
 4. **功能扩充**：实现房间物品与 `look`、`back` 历史栈、`Player` 背包与负重限制三项功能，并为每个功能单独提交。
-5. **单元测试**：编写 71 项断言，覆盖核心类与反向边界场景，全部通过，测试输出随仓库提交。
+5. **单元测试**：编写 76 项断言，覆盖核心类与反向边界场景，全部通过，测试输出随仓库提交。
 
 通过本次实训，我加深了对面向对象职责划分、开闭原则、信息专家原则以及版本管理过程痕迹的理解。远程仓库的 `develop` 分支保留了逐步提交记录，体现了完整的开发过程。

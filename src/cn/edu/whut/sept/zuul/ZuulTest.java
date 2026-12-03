@@ -151,6 +151,11 @@ public class ZuulTest
 
         eq("player name", "Tester", player.getName());
         eq("max weight", 1.0, player.getMaxWeight());
+        Room startRoom = new Room("start");
+        player.setCurrentRoom(startRoom);
+        check("player room set/get", player.getCurrentRoom() == startRoom);
+        player.setCurrentRoom(null);
+        check("player room can be cleared", player.getCurrentRoom() == null);
         check("empty weight", Math.abs(player.getTotalWeight()) < 1e-9);
         check("can carry light item", player.canCarry(beer));
         check("cannot carry heavy item", !player.canCarry(desk));
@@ -179,6 +184,8 @@ public class ZuulTest
 
         Room start = (Room) getField(game, "currentRoom");
         eq("start room", "outside the main entrance of the university", start.getShortDescription());
+        Player player = (Player) getField(game, "player");
+        check("player starts at room", player.getCurrentRoom() == start);
 
         boolean unknown = (Boolean) invoke(game, "processCommand",
                 new Class<?>[] { Command.class }, new Command(null, "x"));
@@ -193,12 +200,14 @@ public class ZuulTest
         check("go command returns false", !goEast);
         Room theater = (Room) getField(game, "currentRoom");
         eq("go east changes room", "in a lecture theater", theater.getShortDescription());
+        check("player room follows go", player.getCurrentRoom() == theater);
 
         boolean back = (Boolean) invoke(game, "processCommand",
                 new Class<?>[] { Command.class }, new Command("back", null));
         check("back command returns false", !back);
         Room afterBack = (Room) getField(game, "currentRoom");
         check("back restores room", afterBack == start);
+        check("player room follows back", player.getCurrentRoom() == start);
 
         boolean backAgain = (Boolean) invoke(game, "processCommand",
                 new Class<?>[] { Command.class }, new Command("back", null));

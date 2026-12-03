@@ -28,6 +28,7 @@ public class Game
         parser = new Parser();
         roomHistory = new Stack<>();
         player = new Player("Adventurer", 1.0);
+        player.setCurrentRoom(currentRoom);
         createActions();
     }
 
@@ -170,6 +171,7 @@ public class Game
         else {
             roomHistory.push(currentRoom);
             currentRoom = nextRoom;
+            player.setCurrentRoom(currentRoom);
             printLocationInfo();
         }
     }
@@ -190,6 +192,7 @@ public class Game
             return;
         }
         currentRoom = roomHistory.pop();
+        player.setCurrentRoom(currentRoom);
         printLocationInfo();
     }
 
