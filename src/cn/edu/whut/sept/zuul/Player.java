@@ -142,6 +142,18 @@ public class Player
     }
 
     /**
+     * 丢弃背包中的全部物品并返回它们。
+     *
+     * @return 被丢弃的物品列表
+     */
+    public ArrayList<Item> dropAll()
+    {
+        ArrayList<Item> dropped = new ArrayList<>(items);
+        items.clear();
+        return dropped;
+    }
+
+    /**
      * 吃掉一个物品。只有魔法饼干会提升最大负重，普通物品不产生效果。
      *
      * @param item 被吃掉的物品

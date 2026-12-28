@@ -42,6 +42,7 @@ public class ZuulTest
         testTeleportRoom();
         testGameDispatchAndBack();
         testTeleportAndCookie();
+        testDropAll();
 
         System.out.println();
         System.out.println("==== Result: " + passed + " passed, " + failed + " failed ====");
@@ -134,12 +135,16 @@ public class ZuulTest
         Room room = new Room("room");
         Item key = new Item("key", "a small key", 0.1);
         check("empty room item string", room.getItemsString().contains("no items"));
+        check("empty room total weight is zero", Math.abs(room.getTotalWeight()) < 1e-9);
+        check("empty room weight string", room.getItemsString().contains("Total weight: 0.0"));
 
         room.addItem(key);
         check("find item", room.findItem("key") == key);
         check("find item ignoring case", room.findItem("KEY") == key);
         check("find missing item", room.findItem("coin") == null);
         check("item string contains description", room.getItemsString().contains("a small key"));
+        check("room total weight after add", Math.abs(room.getTotalWeight() - 0.1) < 1e-9);
+        check("room weight string", room.getItemsString().contains("Total weight: 0.1"));
 
         check("remove existing item", room.removeItem(key));
         check("remove same item twice fails", !room.removeItem(key));
@@ -294,6 +299,33 @@ public class ZuulTest
 
         invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("back", null));
         check("back after teleport returns to lab", getField(game, "currentRoom") == lab);
+    }
+
+    /** 测试 drop all 清空背包并把全部物品放回当前房间。 */
+    private static void testDropAll() throws Exception
+    {
+        System.out.println("-- Game drop all --");
+        Game game = new Game(new FixedRandom());
+        Player player = (Player) getField(game, "player");
+        Room start = (Room) getField(game, "currentRoom");
+
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("take", "map"));
+        check("took map", player.getItemsString().contains("a folded map"));
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("take", "cookie"));
+        check("took cookie", player.getItemsString().contains("magic cookie"));
+        check("player weight before drop all", Math.abs(player.getTotalWeight() - 0.3) < 1e-9);
+
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("drop", "ALL"));
+        check("backpack empty after drop all", Math.abs(player.getTotalWeight()) < 1e-9);
+        check("map returned to room", start.findItem("map") != null);
+        check("cookie returned to room", start.findItem("cookie") != null);
+        check("room total weight includes returned items",
+                Math.abs(start.getTotalWeight() - 0.3) < 1e-9);
+        check("room string shows total weight", start.getItemsString().contains("Total weight: 0.3"));
+
+        invoke(game, "processCommand", new Class<?>[] { Command.class }, new Command("drop", "all"));
+        check("second drop all leaves room items intact",
+                start.findItem("map") != null && start.findItem("cookie") != null);
     }
 
     /** 固定返回 0 的随机数生成器，使传送目的地与魔法饼干位置可预测。 */

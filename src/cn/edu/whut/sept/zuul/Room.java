@@ -132,19 +132,33 @@ public class Room
     }
 
     /**
-     * 返回描述房间内所有物品的字符串。
+     * 返回房间内所有物品的总重量。
+     *
+     * @return 总重量
+     */
+    public double getTotalWeight()
+    {
+        double total = 0.0;
+        for(Item item : items) {
+            total += item.getWeight();
+        }
+        return total;
+    }
+
+    /**
+     * 返回描述房间内所有物品及总重量的字符串。
      *
      * @return 物品列表字符串
      */
     public String getItemsString()
     {
         if(items.isEmpty()) {
-            return "There are no items here.";
+            return "There are no items here. Total weight: 0.0.";
         }
         String returnString = "Items here:";
         for(int i = 0; i < items.size(); i++) {
             returnString += (i == 0 ? " " : ", ") + items.get(i);
         }
-        return returnString;
+        return returnString + ". Total weight: " + Math.round(getTotalWeight() * 100.0) / 100.0 + ".";
     }
 }
