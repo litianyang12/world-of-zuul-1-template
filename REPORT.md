@@ -539,7 +539,7 @@ fork 模板仓库
 
 ### 6.2 提交与推送过程
 
-所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test` / `fix`）。共 28 次开发提交，时间从 12 月 1 日持续到 12 月 28 日（另有 1 次 PR 合并提交，见 6.3 节）：
+所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test` / `fix`）。共 28 次开发提交，时间从 12 月 1 日持续到 12 月 28 日（另有 2 次 PR 合并提交，见 6.3 节）：
 
 | 日期（北京时间） | 提交说明 | 对应任务 |
 | --- | --- | --- |
@@ -570,7 +570,7 @@ fork 模板仓库
 | 12-28 23:19 | `feat: support drop all command` | 补充 `drop all` 与 `Player.dropAll()` |
 | 12-28 23:21 | `test: cover room total weight and drop all` | 新增 13 项断言，96 → 109 |
 | 12-28 23:21 | `fix: round room total weight display` | 总重量显示四舍五入 |
-| 12-28 23:30 | `docs: sync report and test output with drop all and room weight` | 同步报告与测试输出 |
+| 12-28 23:31 | `docs: sync report and test output with drop all and room weight` | 同步报告与测试输出 |
 
 每次提交都同步推送到远程仓库 `origin/develop`，在 GitHub 的 `develop` 分支提交历史中可逐条查看。
 
@@ -591,7 +591,7 @@ master  ----●------------------------● Merge PR #1 (945a462)
              develop ●─●─●─…─●─●───●
 ```
 
-此后又在 `develop` 上继续补充了 `drop all`、房间物品总重量及相应测试和文档共 5 次提交；这些补充提交需要再次通过 Pull Request 合并到 `master`，才能进入最终交付基线。这样通过分支创建、分阶段开发、首次归并与后续增量归并，完整保留了版本管理过程。
+此后又在 `develop` 上继续补充了 `drop all`、房间物品总重量及相应测试和文档共 5 次提交，并通过 **Pull Request #2** 再次合并回 `master`，合并提交为 `b333076 Merge pull request #2 from litianyang12/develop`。这样通过分支创建、分阶段开发以及两次 Pull Request 归并，完整保留了版本管理过程。
 
 ## 7. README 任务对照
 
