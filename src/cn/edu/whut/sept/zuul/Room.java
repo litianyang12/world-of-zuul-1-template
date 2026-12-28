@@ -159,6 +159,6 @@ public class Room
         for(int i = 0; i < items.size(); i++) {
             returnString += (i == 0 ? " " : ", ") + items.get(i);
         }
-        return returnString + ". Total weight: " + getTotalWeight() + ".";
+        return returnString + ". Total weight: " + Math.round(getTotalWeight() * 100.0) / 100.0 + ".";
     }
 }
