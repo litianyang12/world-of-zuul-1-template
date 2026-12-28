@@ -17,9 +17,9 @@
 - **Parser**：解析器。用 `Scanner` 读取用户输入的一行，拆成第一个词和第二个词，通过 `CommandWords` 校验后生成 `Command` 对象。
 - **CommandWords**：保存合法命令集合；提供 `isCommand()` 校验、`showAll()` 与 `getCommandList()`。当前注册 9 个命令：`go`、`quit`、`help`、`look`、`back`、`take`、`drop`、`items`、`eat`。
 - **Command**：封装一条命令，字段为 `commandWord` 和 `secondWord`；未知命令的 `commandWord` 为 `null`。
-- **Room**：表示一个房间。保存描述、出口映射 `HashMap<String, Room> exits` 和物品列表 `ArrayList<Item>`。
+- **Room**：表示一个房间。保存描述、出口映射 `HashMap<String, Room> exits` 和物品列表 `ArrayList<Item>`；提供 `getTotalWeight()` 统计房间物品总重量。
 - **Item**：表示一个物品，字段为 `name`、`description`、`weight`、`magic`；魔法饼干可通过 `isMagic()` 识别。
-- **Player**：表示玩家，保存姓名、当前房间、随身物品与最大负重；提供 `canCarry()`、`take()`、`removeItem()`、`eat()`。
+- **Player**：表示玩家，保存姓名、当前房间、随身物品与最大负重；提供 `canCarry()`、`take()`、`removeItem()`、`dropAll()`、`eat()`。
 - **TeleportRoom**：继承 `Room` 的特殊房间，维护传送目的地列表，进入时随机传送到另一个房间。
 - **ZuulTest**：轻量单元测试类，用反射与输入替换验证各模块行为。
 
@@ -161,6 +161,7 @@ classDiagram
         +findItem(String) Item
         +removeItem(Item) boolean
         +getItemsString() String
+        +getTotalWeight() double
     }
     class Item {
         -String name
@@ -190,6 +191,7 @@ classDiagram
         +canCarry(Item) boolean
         +take(Item)
         +removeItem(String) Item
+        +dropAll() ArrayList
         +eat(Item) double
         +getItemsString() String
     }
@@ -223,7 +225,7 @@ classDiagram
     ZuulTest ..> Parser : tests
 ```
 
-UML 与代码保持同步：最初的结构分析在提交 `docs: add structure analysis and UML` 中绘制了扩充前的 6 类图；完成全部扩充后，又在提交 `docs: complete five extensions UML and report` 中更新为最终的 10 类图。之后如果继续修改代码（新增类、字段、方法或关系），需要同步修改这里的 Mermaid 源码并再次提交，GitHub 会自动重新渲染，不必手动导出图片。
+UML 与代码保持同步：最初的结构分析在提交 `docs: add structure analysis and UML` 中绘制了扩充前的 6 类图；完成全部扩充后，又在提交 `docs: complete five extensions UML and report` 中更新为最终的 10 类图；补充「房间总重量」与 `drop all` 后，在提交 `docs: sync report and test output with drop all and room weight` 中同步了 `Room.getTotalWeight()` 与 `Player.dropAll()` 两个方法。之后如果继续修改代码（新增类、字段、方法或关系），需要同步修改这里的 Mermaid 源码并再次提交，GitHub 会自动重新渲染，不必手动导出图片。
 
 ### 1.4 对象关系
 
@@ -291,9 +293,9 @@ teleport --north--> lab
 | `Parser.java` | 类职责、`commands` 与 `reader` 字段、构造器、`getCommand()` 的 `@return`、`showCommands()`、`getCommandList()` |
 | `CommandWords.java` | 类职责、`validCommands` 字段、`isCommand()` 的 `@param` 与 `@return`、`showAll()`、`getCommandList()` |
 | `Command.java` | 类职责、两个字段、构造器的 `@param`、各 getter 的 `@return`、`isUnknown()` 与 `hasSecondWord()` |
-| `Room.java` | 类职责、`description` / `exits` / `items` 字段、构造器 `@param`、`setExit()`、`getExit()`、物品相关方法 |
+| `Room.java` | 类职责、`description` / `exits` / `items` 字段、构造器 `@param`、`setExit()`、`getExit()`、`addItem()`、`findItem()`、`removeItem()`、`getTotalWeight()`、`getItemsString()` |
 | `Item.java` | 类职责、4 个字段、两个构造器 `@param`、各 getter、`isMagic()`、`toString()` |
-| `Player.java` | 类职责、4 个字段与魔法饼干常量、构造器、`canCarry()`、`take()`、`removeItem()`、`eat()` |
+| `Player.java` | 类职责、4 个字段与魔法饼干常量、构造器、`canCarry()`、`take()`、`removeItem()`、`dropAll()`、`eat()` |
 | `TeleportRoom.java` | 类职责与继承说明、2 个字段、构造器、目的地管理、两个 `getRandomDestination()`、重写的 `getLongDescription()` |
 | `ZuulTest.java` | 类职责、计数器字段、`main` 的 `@throws`、各测试方法、辅助方法与 `FixedRandom` 内部类的完整 `@param` / `@return` |
 
@@ -373,12 +375,13 @@ README“功能扩充点”中列出的前 5 项已全部完成：房间物品�
 - `Room` 增加 `ArrayList<Item> items`，提供 `addItem()`、`findItem()`、`removeItem()`、`getItemsString()`；`findItem()` 忽略大小写。
 - `Room.getLongDescription()` 改为同时输出描述、出口和物品。
 - `CommandWords.validCommands` 加入 `look`，`Game.createActions()` 加入 `"look" -> look` 映射。
-- `Game.createRooms()` 在 `outside` 放 map，在 `pub` 放 beer，在 `lab` 放 cookie，在 `office` 放 desk。
+- `Game.createRooms()` 在 `outside` 放 map，在 `pub` 放 beer，在 `office` 放 desk；魔法饼干则在 5 个普通房间中随机选一个放置（见 4.5 节）。
 - `Game.look()` 对带参数的情况提示 `Look what?`；`printLocationInfo()` 增加物品行输出。
+- 后续补充 `Room.getTotalWeight()`，`getItemsString()` 在物品清单末尾追加房间物品总重量，并对显示值四舍五入到两位小数，避免浮点尾数。
 
-**验证**：`help` 自动显示 `look`；`look` 显示 `Items here: a folded map (weight: 0.1)`；`go west` 进入 pub 后能看到 `a glass of beer`。
+**验证**：`help` 自动显示 `look`；`look` 显示 `Items here: a folded map (weight: 0.1)... Total weight: 0.1.`；`go west` 进入 pub 后能看到 `a glass of beer` 及对应总重量。
 
-**对应提交**：`feat: add room items and look command`
+**对应提交**：`feat: add room items and look command`、`feat: show total weight of items in room`、`fix: round room total weight display`
 
 ### 4.2 `back` 命令与房间历史栈（README 扩充项 2、3）
 
@@ -402,16 +405,16 @@ README“功能扩充点”中列出的前 5 项已全部完成：房间物品�
 
 **实现**：
 
-- 新增 `Player` 类，字段为 `name`、`currentRoom`、`items`、`maxWeight`；提供 `getCurrentRoom()`/`setCurrentRoom()`、`canCarry()`、`take()`、`removeItem()`、`getTotalWeight()`、`getItemsString()`、`setMaxWeight()`。玩家对象保存姓名与当前所在房间，符合 README 对 Player 类的要求。
+- 新增 `Player` 类，字段为 `name`、`currentRoom`、`items`、`maxWeight`；提供 `getCurrentRoom()`/`setCurrentRoom()`、`canCarry()`、`take()`、`removeItem()`、`dropAll()`、`getTotalWeight()`、`getItemsString()`、`setMaxWeight()`。玩家对象保存姓名与当前所在房间，符合 README 对 Player 类的要求。
 - `Game` 创建玩家 `Adventurer`，最大负重 1.0，并在构造、移动和回退时同步更新 `player.currentRoom`。
 - `takeItem()`：找不到物品提示 `There is no X here.`；超重提示 `It's too heavy to carry!`；成功时从房间移除并加入背包。
-- `dropItem()`：未携带该物品提示 `You don't have a X.`；成功时从背包移除并放回房间。
-- `showItems()` 同时显示玩家背包和当前房间物品及总重量。
+- `dropItem()`：未携带该物品提示 `You don't have a X.`；成功时从背包移除并放回房间；输入 `drop all`（忽略大小写）时调用 `Player.dropAll()` 清空背包并把全部物品放回当前房间，若背包为空则提示 `You are carrying nothing.`。
+- `showItems()` 同时显示玩家背包和当前房间物品及各自总重量；`Room.getItemsString()` 也列出房间物品总重量。
 - `CommandWords.validCommands` 加入 `take`、`drop`、`items`，`createActions()` 增加对应映射。
 
-**验证**：`take map` 后地图从房间进入背包；`items` 显示 `Total weight: 0.1 / 1.0`；`take desk` 因 5.0 超重被拒绝；`drop map` 后地图回到房间。
+**验证**：`take map` 后地图从房间进入背包；`items` 显示背包 `Total weight: 0.1 / 1.0` 与房间 `Total weight: 0.0`；`take desk` 因 5.0 超重被拒绝；`drop map` 后地图回到房间；`take map` → `take cookie` → `drop ALL` 后背包清空，两件物品回到房间且房间总重量为 `0.3`。
 
-**对应提交**：`feat: add player inventory with weight limit`、`feat: track current room in player and sync on movement`
+**对应提交**：`feat: add player inventory with weight limit`、`feat: track current room in player and sync on movement`、`feat: support drop all command`
 
 ### 4.4 传送房间（README 扩充项 4）
 
@@ -456,8 +459,8 @@ README“功能扩充点”中列出的前 5 项已全部完成：房间物品�
 | `look` | 查看当前房间描述、出口和物品 |
 | `back` | 返回上一个房间，可连续回退 |
 | `take <item>` | 拾取房间内物品 |
-| `drop <item>` | 丢弃随身物品到当前房间 |
-| `items` | 查看背包和当前房间物品及总重量 |
+| `drop <item>` / `drop all` | 丢弃指定物品，或用 `all` 清空背包并全部放回当前房间 |
+| `items` | 查看背包和当前房间物品及各自总重量 |
 | `eat <item>` | 吃掉背包中的魔法饼干以提升负重上限 |
 
 ## 5. 单元测试
@@ -472,7 +475,7 @@ README“功能扩充点”中列出的前 5 项已全部完成：房间物品�
 - 用 Java 反射读取 `Game` 的私有字段 `currentRoom`、`player`、`roomHistory`，并调用私有方法 `processCommand()`。
 - 用 `FixedRandom` 固定随机结果，使传送目的地和魔法饼干位置可预测。
 - 每个用例打印 `[PASS]` 或 `[FAIL]`；若有失败，程序以非零状态退出。
-- 共执行 **96 项断言**，覆盖正向与反向场景。
+- 新增 `testDropAll()` 验证 `drop all` 与房间总重量；共执行 **109 项断言**，覆盖正向与反向场景。
 
 编译与运行命令：
 
@@ -489,25 +492,26 @@ java -cp out cn.edu.whut.sept.zuul.ZuulTest
 | `Command` | 8 | 正常命令字段；未知命令 `isUnknown()`；有无第二词判断 |
 | `Parser` | 8 | `go east` 正常拆分；非法命令返回未知命令；空行与单词命令处理 |
 | `Room` 出口 | 5 | 有效出口返回相邻房间；无效出口返回 `null`；出口字符串含方向 |
-| `Room` 物品 | 8 | 添加/查找/忽略大小写查找/移除；重复移除失败；空房间提示 |
+| `Room` 物品 | 12 | 添加/查找/忽略大小写查找/移除；重复移除失败；空房间与有物品时的总重量及输出 |
 | `Item` | 7 | 名称、描述、重量、`toString()`；普通物品非魔法；魔法标记显示 |
 | `Player` | 19 | 当前房间存取；负重上限；`eat()` 增加 0.5；普通物品无加成；移除失败 |
 | `TeleportRoom` | 4 | 空目的地返回 `null`；固定随机选中第一个；描述含 teleport；继承出口字符串 |
 | `Game` 分派与回退 | 14 | 未知命令、带参数 `quit`；`go east` 改房间；玩家房间同步；连续 `back`；栈空边界 |
 | `Game` 传送与饼干 | 8 | 随机放置的魔法饼干可拾取；`eat` 提升到 1.5；进入传送房间后离开；`back` 回到 lab |
-| **合计** | **96** | — |
+| `Game` drop all | 9 | `take` 两件物品后 `drop ALL` 清空背包并全部回到房间；房间总重量同步；空背包再次执行不影响房间 |
+| **合计** | **109** | — |
 
 ### 5.3 运行结果
 
 完整输出已保存在仓库根目录 `test-output.txt`。末尾结果：
 
 ```text
-==== Result: 96 passed, 0 failed ====
+==== Result: 109 passed, 0 failed ====
 ```
 
 其中 `I don't know what you mean...`、`Quit what?`、`You can't go back to nothing!`、`A mysterious force teleports you away!` 都是预期输出，并非错误。
 
-**对应提交**：`test: add unit tests for parser room player and game`、`test: cover teleport room and magic cookie`
+**对应提交**：`test: add unit tests for parser room player and game`、`test: cover teleport room and magic cookie`、`test: cover room total weight and drop all`、`fix: round room total weight display`
 
 ## 6. 分支管理与开发过程
 
@@ -535,7 +539,7 @@ fork 模板仓库
 
 ### 6.2 提交与推送过程
 
-所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test`）。共 22 次提交，时间从 12 月 1 日持续到 12 月 3 日：
+所有开发均在 `develop` 分支上进行，每个阶段完成后立即 `git add` → `git commit` → `git push`，提交信息采用 `类型: 说明` 的规范格式（`docs` / `refactor` / `feat` / `test` / `fix`）。共 28 次开发提交，时间从 12 月 1 日持续到 12 月 28 日（另有 1 次 PR 合并提交，见 6.3 节）：
 
 | 日期（北京时间） | 提交说明 | 对应任务 |
 | --- | --- | --- |
@@ -561,26 +565,33 @@ fork 模板仓库
 | 12-03 15:38 | `test: cover teleport room and magic cookie` | 测试：传送与饼干共 20 项断言 |
 | 12-03 15:44 | `docs: complete five extensions UML and report` | 更新扩充后 UML 类图，补齐五项扩充与测试报告 |
 | 12-03 16:00 | `docs: add original UML and sync final class diagram` | 补充扩充前 UML，补全最终类图遗漏方法 |
+| 12-03 21:07 | `docs: correct commit count in report` | 修正报告中的提交数 |
+| 12-28 23:19 | `feat: show total weight of items in room` | 补充房间物品总重量 |
+| 12-28 23:19 | `feat: support drop all command` | 补充 `drop all` 与 `Player.dropAll()` |
+| 12-28 23:21 | `test: cover room total weight and drop all` | 新增 13 项断言，96 → 109 |
+| 12-28 23:21 | `fix: round room total weight display` | 总重量显示四舍五入 |
+| 12-28 23:30 | `docs: sync report and test output with drop all and room weight` | 同步报告与测试输出 |
 
 每次提交都同步推送到远程仓库 `origin/develop`，在 GitHub 的 `develop` 分支提交历史中可逐条查看。
 
 ### 6.3 归并执行
 
-开发完成后，通过 GitHub 的 **Pull Request** 将 `develop` 分支合并回 `master` 分支：
+开发完成后，已通过 GitHub 的 **Pull Request #1** 将 `develop` 分支合并回 `master` 分支：
 
 - **base**：`master`
 - **compare**：`develop`
 - PR 中列出 develop 分支的全部提交，经确认后执行 **Merge pull request**（采用 Create a merge commit 方式）
+- 合并提交为 `945a462 Merge pull request #1 from litianyang12/develop`
 
-合并后在 `master` 分支上保留一条合并提交，形成清晰的归并痕迹：
+合并后在 `master` 分支上保留了合并提交，形成清晰的归并痕迹：
 
 ```text
-master  ----●------------------------● Merge PR
+master  ----●------------------------● Merge PR #1 (945a462)
             \                       /
              develop ●─●─●─…─●─●───●
 ```
 
-这样通过分支的创建、分别开发和最终归并，完整体现了版本管理过程。
+此后又在 `develop` 上继续补充了 `drop all`、房间物品总重量及相应测试和文档共 5 次提交；这些补充提交需要再次通过 Pull Request 合并到 `master`，才能进入最终交付基线。这样通过分支创建、分阶段开发、首次归并与后续增量归并，完整保留了版本管理过程。
 
 ## 7. README 任务对照
 
@@ -595,8 +606,8 @@ master  ----●------------------------● Merge PR
 | 参考 super-linter 了解代码规范 | 已完成 | 模板自带 `.github/workflows/linter.yml` |
 | 分析设计缺陷和改进点并修正扩充 | 已完成 | 第 3 节，三项设计改进 |
 | 改进 `processCommand()` 的 if-else 分派 | 已完成 | 第 3.3 节，Map 驱动分派 |
-| 完成 3 项左右功能扩充 | 已完成，实际完成 README 列出的前 5 项 | 第 4 节，物品/look、back、多级 back、传送房间、Player 全套（含 magic cookie） |
-| 编写单元测试用例并执行 | 已完成 | 第 5 节，96 项断言全部通过 |
+| 完成 3 项左右功能扩充 | 已完成，实际完成 README 列出的前 5 项并补齐细节 | 第 4 节，物品/look、back、多级 back、传送房间、Player 全套（含 magic cookie、`drop all`、房间总重量） |
+| 编写单元测试用例并执行 | 已完成 | 第 5 节，109 项断言全部通过 |
 | 根目录创建 `REPORT.md` | 已完成 | 本文件 |
 
 README 中列出的三项输出成果——UML 图、完成标注与扩充并提交的源码、根目录 `REPORT.md`——均已交付；此处的分支管理与归并记录见第 6 节。
@@ -608,7 +619,7 @@ README 中列出的三项输出成果——UML 图、完成标注与扩充并提
 1. **结构分析**：梳理了 6 个初始类的职责与关系，分别绘制了扩充前原始样例工程与扩充后最终结构的 mermaid UML 类图，并在功能变化后同步更新，说明了房间地图与命令处理流程。
 2. **代码规范**：按 Javadoc 规范补齐全部核心类的类注释、字段注释、方法注释及 `@param`/`@return` 标签。
 3. **设计改进**：抽取 `printLocationInfo()` 消除重复代码；将出口字符串生成交给 `Room`；命令列表由 `CommandWords` 自动生成；用 `Map` 驱动的命令分派替代 `if-else` 链，降低耦合、提高可扩展性。
-4. **功能扩充**：完成 README 列出的前 5 项——房间物品与 `look`、`back` 与多级回退、传送房间、`Player` 背包与负重限制、`take`/`drop`/`items`/`eat` 命令及魔法饼干，每项都单独提交并推送。
-5. **单元测试**：编写 96 项断言，覆盖核心类、传送随机结果与负向边界场景，全部通过，测试输出随仓库提交。
+4. **功能扩充**：完成 README 列出的前 5 项——房间物品与 `look`、`back` 与多级回退、传送房间、`Player` 背包与负重限制、`take`/`drop`/`items`/`eat` 命令及魔法饼干；并进一步补齐 `drop all` 一键清空背包与房间物品总重量显示，每项都单独提交并推送。
+5. **单元测试**：编写 109 项断言，覆盖核心类、传送随机结果、背包清空与负向边界场景，全部通过，测试输出随仓库提交。
 
 通过本次实训，我加深了对面向对象职责划分、开闭原则、信息专家原则以及版本管理过程痕迹的理解。远程仓库的 `develop` 分支保留了逐步提交记录，体现了完整的开发过程。

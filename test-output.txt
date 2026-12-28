@@ -1,4 +1,4 @@
-﻿==== World of Zuul unit tests ====
+==== World of Zuul unit tests ====
 -- CommandWords --
 [PASS] accept go
 [PASS] accept quit
@@ -41,10 +41,14 @@
 [PASS] short description
 -- Room items --
 [PASS] empty room item string
+[PASS] empty room total weight is zero
+[PASS] empty room weight string
 [PASS] find item
 [PASS] find item ignoring case
 [PASS] find missing item
 [PASS] item string contains description
+[PASS] room total weight after add
+[PASS] room weight string
 [PASS] remove existing item
 [PASS] remove same item twice fails
 [PASS] room empty after removal
@@ -90,13 +94,13 @@ Quit what?
 [PASS] quit with argument returns false
 You are in a lecture theater.
 Exits: west
-There are no items here.
+There are no items here. Total weight: 0.0.
 [PASS] go command returns false
 [PASS] go east changes room
 [PASS] player room follows go
 You are outside the main entrance of the university.
 Exits: east south west
-Items here: a folded map (weight: 0.1)
+Items here: a folded map (weight: 0.1). Total weight: 0.1.
 [PASS] back command returns false
 [PASS] back restores room
 [PASS] player room follows back
@@ -110,24 +114,47 @@ You can't go back to nothing!
 You took the a magic cookie.
 You are outside the main entrance of the university.
 Exits: east south west
-Items here: a folded map (weight: 0.1)
+Items here: a folded map (weight: 0.1). Total weight: 0.1.
 [PASS] player picked up cookie
 You ate the magic cookie! Max weight is now 1.5.
 [PASS] eat raises max weight
 You are in a computing lab.
 Exits: east south north
-There are no items here.
+There are no items here. Total weight: 0.0.
 [PASS] go south reaches lab
 A mysterious force teleports you away!
 You are outside the main entrance of the university.
 Exits: east south west
-Items here: a folded map (weight: 0.1)
+Items here: a folded map (weight: 0.1). Total weight: 0.1.
 [PASS] player left teleport chamber
 [PASS] teleport lands on first destination
 [PASS] player room follows teleport
 You are in a computing lab.
 Exits: east south north
-There are no items here.
+There are no items here. Total weight: 0.0.
 [PASS] back after teleport returns to lab
+-- Game drop all --
+You took the a folded map.
+You are outside the main entrance of the university.
+Exits: east south west
+Items here: a magic cookie (weight: 0.2) [magic]. Total weight: 0.2.
+[PASS] took map
+You took the a magic cookie.
+You are outside the main entrance of the university.
+Exits: east south west
+There are no items here. Total weight: 0.0.
+[PASS] took cookie
+[PASS] player weight before drop all
+You dropped everything.
+You are outside the main entrance of the university.
+Exits: east south west
+Items here: a folded map (weight: 0.1), a magic cookie (weight: 0.2) [magic]. Total weight: 0.3.
+[PASS] backpack empty after drop all
+[PASS] map returned to room
+[PASS] cookie returned to room
+[PASS] room total weight includes returned items
+[PASS] room string shows total weight
+You are carrying nothing.
+[PASS] second drop all leaves room items intact
 
-==== Result: 96 passed, 0 failed ====
+==== Result: 109 passed, 0 failed ====
