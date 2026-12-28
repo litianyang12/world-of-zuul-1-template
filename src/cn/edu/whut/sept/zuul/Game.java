@@ -1,5 +1,6 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -300,9 +301,9 @@ public class Game
     }
 
     /**
-     * 丢弃随身物品到当前房间。
+     * 丢弃随身物品到当前房间；输入 drop all 可丢弃全部物品。
      *
-     * @param command drop 命令，第二个词为物品名称
+     * @param command drop 命令，第二个词为物品名称或 all
      */
     private void dropItem(Command command)
     {
@@ -312,6 +313,20 @@ public class Game
         }
 
         String itemName = command.getSecondWord();
+        if("all".equalsIgnoreCase(itemName)) {
+            ArrayList<Item> dropped = player.dropAll();
+            if(dropped.isEmpty()) {
+                System.out.println("You are carrying nothing.");
+                return;
+            }
+            for(Item droppedItem : dropped) {
+                currentRoom.addItem(droppedItem);
+            }
+            System.out.println("You dropped everything.");
+            printLocationInfo();
+            return;
+        }
+
         Item item = player.removeItem(itemName);
 
         if(item == null) {
